@@ -58,7 +58,7 @@ export const nextStep = (skip) => {
 const MSG = 'Følg oppgaven på første side i PDF-en. Svar med JSON-blokken i formatet som står der.';
 let job = 0, pdf = null;
 const waiting = () => meals.filter((m) => !m.nut);
-const shareFile = async (file, text) => {
+export const shareFile = async (file, text) => {
   if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], ...(text ? { title: text } : {}) }); return; }
   const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
 };

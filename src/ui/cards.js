@@ -1,8 +1,9 @@
 // Karakterkortet, Mål med vektkurve, målprogram og Innstillinger. Alt er felt som tegnes av Bends.
 import { C, SYSTEMS, FONTS, app, black, chips, dm, esc, grade, kg, kg1, num, pal, paper, tn } from './kit';
 import { A, S, allDays, dayMeals, goal, goalOf, meals, mon, title, today } from './store';
-import { DAY, DAYS, WEEK, dateText, isoWeek, monOf } from '../core/time';
+import { DAY, DAYS, WEEK, dateText, isoWeek, monOf, wd } from '../core/time';
 import { ACTS, MIN_DAYS, PROGRAMS, SEX, ZONE_KCAL as ZK, ZONE_MACRO as ZM, okWeeks, program, suggest, sumNut, tooFast, weekly } from '../core/nutrition';
+import { duel } from '../core/duel';
 import { flip, lift } from './night';
 import { RULES, RULE_KEYS, ruleState, streak, weekInfo } from '../core/week';
 
@@ -23,6 +24,15 @@ const suggestion = (t) => {
   if (!own.size || !ate[0]) return null;
   return fit ? `<h2 class="d" style="--z:36;margin:4px 0;overflow-wrap:anywhere">${esc(fit.title)}</h2><p>${fit.nut[1]} g protein og ca. ${tn(fit.nut[0])} kcal. Du har ca. ${tn(left[0])} kcal og ${Math.max(0, left[1])} g protein igjen.</p>`
     : `<p style="margin-top:4px">${left[0] <= 0 ? 'Dagens kalorier er brukt opp.' : 'Ingen av rettene dine passer i det som er igjen.'}</p>`;
+};
+/* Rutene dytter hverandre fra midten. Bredden er andelen av poengene, men aldri så smal at tallet ikke får plass. */
+const duelHtml = (m0) => {
+  const d = duel(A, allDays(), m0, today()), old = S.wk > 0, us = old ? `Uke ${isoWeek(m0)}` : 'Denne uka', them = old ? `uke ${isoWeek(m0 - WEEK)}` : 'forrige uke';
+  if (d.state !== 'on') return `<b>Ukens duell</b><p>${d.state === 'soon' ? 'Første runde avgjøres når mandagen er over.' : old ? 'For lite logget til en duell denne uka.' : 'Starter når du har dager i forrige uke å måle deg mot.'}</p>`;
+  const head = d.a === d.b ? 'Helt likt' : d.a > d.b ? `${us} ${old ? 'vant' : 'leder'}` : `${them[0].toUpperCase()}${them.slice(1)} ${old ? 'vant' : 'leder'}`;
+  const span = d.days.length === 7 ? 'Hele uka' : d.days.length === 1 ? `Bare ${DAYS[wd(d.days[0])].toLowerCase()}` : `${DAYS[wd(d.days[0])]} til ${DAYS[wd(d.days.at(-1))].toLowerCase()}`;
+  return `<b>Ukens duell</b><h2 class="d" style="--z:40;margin:2px 0 8px">${head}</h2><div class="row"><small><b>${us}</b></small><small><b>${them[0].toUpperCase()}${them.slice(1)}</b></small></div>
+    ${d.rounds.map((r, i) => `<div class="duel" style="--i:${i};--w:${Math.round(Math.min(80, Math.max(20, 100 * (r.a + .5) / (r.a + r.b + 1))))}%" role="img" aria-label="${r.name}: ${us} ${r.a}, ${them} ${r.b}"><span class="d">${r.a}</span><em>${r.name}</em><span class="d">${r.b}</span></div>`).join('')}<small style="display:block;margin-top:10px">${span}, begge uker. Ett poeng per dag for ferdig logging${d.rounds.length === 3 ? ', holdte regler' : ''} og bra mat.</small>`;
 };
 /** Ukesnittet, eller én dag i kontrastfarger når `day` er 0 til 6. */
 export const ukeBands = (day = -1) => {
@@ -46,6 +56,7 @@ export const ukeBands = (day = -1) => {
     t ? { c: ['#ffffff', C().ink], h: `<div class="macs">${macro('Protein', v[1], t.pro, f(pal('dag', 1)), true, end)}${macro('Fett', v[2], t.fett, f(pal('dag', 3)), false, end)}${macro('Karbo', v[3], t.karbo, f(pal('maal', 1)), false, end)}</div><small style="display:block;margin-top:10px">Tall fra bilder er omtrentlige. Målet er sonen mellom strekene, og ${sel ? 'hvitt' : 'svart'} er over.${sel ? (sel.wait ? ` ${plural(sel.wait, 'måltid', 'måltider')} mangler tall.` : '') : ` Snittet er fra ${plural(w.full.length, 'ferdig dag', 'ferdige dager')}${thin ? `, og det trengs ${MIN_DAYS}` : ''}.${w.fromText ? ` ${plural(w.fromText, 'dag', 'dager')} er anslått fra tekst.` : ''}`}</small>` }
       : { c: ['#ffffff', C().ink], h: `<div class="row"><p><b>Ingen mål ennå</b><br>Vekt, høyde og program gir tall for kalorier, protein, fett og karbo.</p><button class="lnk" data-act="bodyp">Sett mål</button></div>` },
     { c: pal('uke', 3), h: `<div class="gr3">${['Logging', 'Regler', 'Kosthold'].map((n, i) => `<div><b>${n}</b><span class="d" style="--z:104;line-height:1">${w.grades[i] ? grade(w.grades[i]) : '–'}</span><small>${gt[i]}${cmp(w.grades[i], pr.grades[i]) ? `<br><b>${cmp(w.grades[i], pr.grades[i])}</b>` : ''}</small></div>`).join('')}</div>` },
+    { c: pal('maal', 1), h: duelHtml(w.mon) },
     ...(wkg ? [{ c: pal('maal', 0), h: `<div class="row"><span><b>Snittvekt</b><br><small>${wkg.txt}</small></span><span><span class="d" style="--z:44">${num(kg1(wkg.kg))}</span> <b>kg</b></span></div>` }] : []),
     ...(tl.length ? [{ c: pal('uke', 2), h: `<h2 class="d" style="--z:30">Mest fett kom fra</h2>${tl.map(([n, o]) => `<div class="tl"><i ${o.id ? `data-ph="${o.id}"` : ''}></i><span>${esc(n)}<small> ${plural(o.n, 'gang', 'ganger')}</small><u style="--h:${o.f / tl[0][1].f * 100}%"></u></span><b>${Math.round(o.f / F * 100)} %</b></div>`).join('')}` }] : []),
     ...(sug ? [{ c: pal('uke', 1), h: `<b>Passer resten av dagen</b>${sug}` }] : []),

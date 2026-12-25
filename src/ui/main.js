@@ -1,7 +1,7 @@
 // Navigasjon, bilder og oppstart. Resten av skjermene ligger i egne moduler.
 import { $, $$, C, F, FONTS, V, app, calm, clamp, closeFull, closeSheet, dm, dock, fitD, hist, hush, ic, kg, kg1, num, openFull, pal, pick, say, setNum, sheet, show, sizeViews, toast, wake, week } from './kit';
 import { A, S, add, boot, drop, find, meals, mon, nextId, now, save, today } from './store';
-import { DAY, dateText, kindAt, wd } from '../core/time';
+import { DAY, dateText, isoMonth, kindAt, wd } from '../core/time';
 import { streak } from '../core/week';
 import { decode, exifTime, primeThumb, savePhoto, sweep } from '../core/photos';
 import { QUICK, W, checkHtml } from './week';
@@ -106,6 +106,8 @@ export const tab = (t, stay) => {
 const reUke = (kick) => { V.cur.set(ukeBands()); if (kick) V.cur.kick(); };
 const wkGo = (n) => { S.wk = clamp(n, 0, firstBack()); reUke(true); showDay(-1); };
 const usage = async () => { await flow.countStale(); const e = await navigator.storage?.estimate?.().catch(() => null); if (e?.usage) S.store = `Bruker ${Math.max(1, Math.round(e.usage / 1e6))} MB.`; if (S.tab === 'inn') V.cur.set(innBands()); };
+// Etter første gang ligger modulen klar, så delemenyen åpnes i samme trykk.
+const poster = async (f) => { try { poster.m ??= await import('./poster'); } catch (e) { console.error(e); return note('Plakaten kunne ikke åpnes. Prøv igjen.'); } return f(poster.m); };
 const ACT = {
   older: () => wkGo(S.wk + 1), newer: () => wkGo(S.wk - 1), now: () => wkGo(0),
   analyse: flow.openAnalyse, send: flow.send, paste: flow.paste, useanswer: flow.useAnswer, gaps: () => { hush(); openGaps(); }, savegaps: saveGaps,
@@ -117,6 +119,7 @@ const ACT = {
   prog: flow.openProg, bodyp: () => (flow.inBoot() ? flow.bootBody() : flow.openBody()), bodynext: flow.bodyNext, useprog: flow.useProg,
   restart: () => flow.openBoot(true), next: () => flow.nextStep(), skip: () => flow.nextStep(true),
   backup: () => { closeSheet(); void flow.openBackup(); }, restore: () => $('#zip').click(), wipe: flow.openWipe,
+  poster: () => poster((p) => p.open(isoMonth(H.top() ?? today()))), posterprev: () => poster((p) => p.step(-1)), posternext: () => poster((p) => p.step(1)), postershare: () => poster((p) => p.share()),
   native: () => $('#cam').click(), stay: () => { closeFull(); flow.openBoot(); }, update: () => { S.reload = true; S.waiting?.postMessage('oppdater'); },
 };
 app.addEventListener('click', (e) => {

@@ -4,6 +4,8 @@ import { PROGRAMS, consistent, logWeight, okWeeks, program, suggest, target, too
 import { freshState, upgrade } from '../src/core/state';
 import { DAY, HOUR, WEEK, dayOf, isoMonth, isoWeek, kindAt, monOf } from '../src/core/time';
 import type { Meal, Nut } from '../src/core/types';
+import { duel } from '../src/core/duel';
+import { mosaic, spread } from '../src/core/mosaic';
 import { again, repeat, scale, setPortion, usual } from '../src/core/repeat';
 import { reusedIn } from '../src/core/pdf';
 import { byDay, gaps, streak, weekInfo } from '../src/core/week';
@@ -132,4 +134,31 @@ describe('backup', () => {
     const f = await makeBackup(freshState(), [old, m], isoMonth(MON), 1), r = await readBackup([f], [], false);
     expect(r.meals.find((x) => x.id === 'M900')).toEqual(m); expect(r.meals.find((x) => x.id === old.id)).toEqual(old); expect(r.state).toBeTruthy();
   });
+});
+
+describe('ukens duell', () => {
+  const st = () => { const s = freshState(); s.firstUse = MON - WEEK; s.rulesStart = MON - WEEK; s.rules = { candy: true, can: false, bolt: false }; return s; };
+  const at = (d: number, x: Partial<Meal> = {}) => meal(MON + d * DAY + 12 * HOUR, { level: 2, ...x });
+  it('sammenligner bare dager som er over, like mange i hver uke', () => {
+    const s = st(), list = [...Array.from({ length: 7 }, (_, i) => at(i - 7)), at(0), at(1), at(2)]; for (const m of list) s.done[dayOf(m.t)] = true; delete s.done[MON + 2 * DAY];
+    const d = duel(s, byDay(list), MON, MON + 2 * DAY); expect(d.days).toHaveLength(2); expect(d.rounds.map((r) => [r.a, r.b])).toEqual([[2, 2], [0, 0], [2, 2]]); expect(d.a).toBe(d.b);
+  });
+  it('ett enkelt godt måltid slår ikke en ferdig dag', () => {
+    const s = st(), list = [at(-7, { level: 1 }), at(-7, { level: 2 }), at(0)]; s.done[MON - WEEK] = true;
+    const d = duel(s, byDay(list), MON, MON + DAY); expect(d.a).toBe(0); expect(d.b).toBe(2);
+  });
+  it('regler teller bare når de gjaldt i begge ukene, og glipp gir ikke poeng', () => {
+    const s = st(), list = [at(-7), at(0)]; for (const m of list) s.done[dayOf(m.t)] = true; s.checks.candy = { [MON - WEEK]: -1, [MON]: 1 };
+    expect(duel(s, byDay(list), MON, MON + DAY).rounds[1]).toEqual({ name: 'Regler', a: 1, b: 0 }); s.rulesStart = MON; expect(duel(s, byDay(list), MON, MON + DAY).rounds).toHaveLength(2);
+  });
+  it('sier fra når det ikke er noe å måle mot', () => {
+    const s = st(); expect(duel(s, byDay([at(-6)]), MON, MON).state).toBe('soon'); s.firstUse = MON; expect(duel(s, byDay([at(0)]), MON, MON + DAY).state).toBe('none'); expect(duel(st(), new Map(), MON, MON + DAY).state).toBe('none');
+  });
+});
+
+describe('månedsplakat', () => {
+  it('dekker hele flata med nøyaktig så mange ruter som bilder', () => {
+    for (let k = 1; k <= 120; k++) { const c = mosaic(k, 1080, 1340); expect(c).toHaveLength(k); expect(c.reduce((a, r) => a + r.w * r.h, 0)).toBe(1080 * 1340); for (const r of c) expect(r.w / r.h).toBeGreaterThan(0.45); }
+  });
+  it('fordeler jevnt når det er mange', () => { const a = spread(Array.from({ length: 300 }, (_, i) => i), 120); expect(a).toHaveLength(120); expect(new Set(a).size).toBe(120); expect(a[0]).toBe(0); expect(spread([1, 2], 5)).toEqual([1, 2]); });
 });
