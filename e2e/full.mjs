@@ -47,7 +47,7 @@ const run = async (h, systems) => {
       const L = lum(r.cap), contrast = r.scheme === 'dark' ? 1.05 / (L + 0.05) : (L + 0.05) / 0.05;
       // Måltidsbildet og kameraet har bilde under klokka, og ved rulling er det en feltgrense der.
       if (n === 'maaltid' && r.cap !== await p.evaluate(() => getComputedStyle([...document.querySelectorAll('.sheet .bgr')].pop()).backgroundColor)) { bad++; console.log(h, sys, 'feil farge over måltidet'); }
-      const seam = px[0] !== px[1] && n !== 'maaltid' && !n.startsWith('rull');
+      const seam = px[0] !== px[1] && !n.startsWith('maaltid') && !n.startsWith('rull');
       if (r.capH !== 62 || r.gap || r.app || r.html !== r.nav || contrast < 4.5 || seam) { bad++; console.log(h, sys, n, JSON.stringify(r), px.join(' | '), contrast.toFixed(1)); }
     };
     for (const [i, n] of names.entries()) {

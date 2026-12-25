@@ -81,8 +81,8 @@ export interface AppState {
   gapHush: number;
   /** Av skjuler avkryssingen og alt som bygger på den. Svarene beholdes. */
   showChecks: boolean;
-  /** Matboksene i uka: skarpe ruter eller runde kort. */
-  look: 'sharp' | 'round';
+  /** Matboksene i uka: høye, runde kort eller skarpe ruter. */
+  tiles: 'round' | 'sharp';
   /** Samlemerker og dagen de ble gitt. */
   badges: Record<string, number>;
   /** Brev til deg selv. Er aldri med i eksporten. */

@@ -1,6 +1,6 @@
 // Uka: sju ruter som bøyer seg når du drar.
 import { $, C, F, NS, Spring, V, app, calm, clamp, dock, draggable, edgePath, esc, hydrate, ic, lerp, mkBends, mkSvg, tn, wake, week } from './kit';
-import { A, allDays, dayMeals, meals, mon, now, title, today } from './store';
+import { A, allDays, dayMeals, goal, meals, mon, now, title, today } from './store';
 import { again } from '../core/repeat';
 import { DAY, DAYS, dateText, hm, wd } from '../core/time';
 import { sumNut } from '../core/nutrition';
@@ -10,7 +10,10 @@ import { faded } from './night';
 import { tint } from './full';
 
 // Ett trykk logger det du pleier å spise nå.
-const againHtml = (m) => `<button class="tile again" style="--i:0" data-again="${m.id}" aria-label="Logg samme som sist: ${esc(title(m))}"><div class="pic" ${m.photo ? `data-ph="${m.id}"` : ''}>${m.photo ? '' : `<em>${esc(title(m))}</em>`}<time>+ Logg</time></div><span>Som sist</span></button>`;
+const againHtml = (m) => `<button class="tile again" style="--i:3" data-again="${m.id}" aria-label="Logg samme som sist: ${esc(title(m))}"><div class="pic" ${m.photo ? `data-ph="${m.id}"` : ''}>${m.photo ? '' : `<em>${esc(title(m))}</em>`}<time>+ Logg</time></div><span>Som sist</span></button>`;
+// Streken går litt forbi målet, så det synes når dagen er over. Merket viser selve målet.
+const OVER = 1.3;
+const meter = (kcal) => { const t = goal()?.kcal; return t ? `<span class="mtr" role="img" aria-label="av ${tn(t)} kcal"><i style="width:${Math.min(100, kcal / t / OVER * 100).toFixed(1)}%"></i><u style="left:${(100 / OVER).toFixed(1)}%"></u></span>` : ''; };
 const dayAt = (i) => mon() + i * DAY;
 // Slitte dager krøller seg i begge hjørner øverst. Hjørnet klippes ut av feltet, så fargen over synes bak.
 const CURL = [11, 17];
@@ -35,8 +38,9 @@ export const W = {
       if (only !== undefined && only !== i) return;
       const ms = dayMeals(dayAt(i)), late = dayAt(i) > today(); this.n = this.n || []; this.n[i] = ms.length;
       const sm = dayAt(i) === today() ? again(meals, now()) : null;
-      this.d[i].innerHTML = `<div class="ph3">${sm ? againHtml(sm) : ''}${ms.length ? ms.map((m, j) => `<button class="tile" style="--i:${j}" data-meal="${m.id}"><div class="pic" ${m.photo ? `data-ph="${m.id}"` : ''}>${m.photo ? '' : `<em>${esc(title(m))}</em>`}${m.wholeDay ? '' : `<time>${hm(m.t)}</time>`}</div><span>${m.wholeDay ? 'Hele dagen' : m.kind}</span></button>`).join('')
-        : `<div class="empty">${late ? '<p>Denne dagen har ikke vært ennå.</p>' : `<p>${dayAt(i) === today() ? 'Ingenting logget i dag ennå.' : 'Ingenting logget. Det teller ikke som en glipp.'}</p>${sm ? '' : `<button data-fill="${dayAt(i)}">Fyll inn</button>`}`}</div>`}</div>${late || !A.showChecks ? '' : checkHtml(dayAt(i))}`; hydrate(this.d[i]); const sum = sumNut(ms); this.kc = this.kc || []; this.kc[i] = sum.v[0] ? `ca. ${tn(Math.round(sum.v[0] / 10) * 10)} kcal` : '';
+      const row = $('.ph3', this.d[i]), key = `${dayAt(i)} ${ms.length} ${sm?.id ?? ''}`, x = row && this.rowOf?.[i] === key && row.scrollLeft + row.clientWidth < row.scrollWidth - 4 ? row.scrollLeft : 1e6; (this.rowOf ??= [])[i] = key;
+      this.d[i].innerHTML = `<div class="ph3">${ms.length ? ms.map((m, j) => `<button class="tile" style="--i:${j}" data-meal="${m.id}"><div class="pic" ${m.photo ? `data-ph="${m.id}"` : ''}>${m.photo ? '' : `<em>${esc(title(m))}</em>`}${m.wholeDay ? '' : `<time>${hm(m.t)}</time>`}</div><span>${m.wholeDay ? 'Hele dagen' : m.kind}</span></button>`).join('')
+        : `<div class="empty">${late ? '<p>Denne dagen har ikke vært ennå.</p>' : `<p>${dayAt(i) === today() ? 'Ingenting logget i dag ennå.' : 'Ingenting logget. Det teller ikke som en glipp.'}</p>${sm ? '' : `<button data-fill="${dayAt(i)}">Fyll inn</button>`}`}</div>`}${sm ? againHtml(sm) : ''}</div>${late || !A.showChecks ? '' : checkHtml(dayAt(i))}`; hydrate(this.d[i]); $('.ph3', this.d[i]).scrollLeft = x; /* nyeste måltid først i syne */ const sum = sumNut(ms); this.kc = this.kc || []; this.kc[i] = sum.v[0] ? `<span class="kc">ca. ${tn(Math.round(sum.v[0] / 10) * 10)} kcal</span>${meter(sum.v[0])}` : '';
     });
     this.last = null; wake(this); tint();
   },
@@ -46,10 +50,10 @@ export const W = {
     const a = x.measureText('T'), g = x.measureText('Søndag'), cap = a.actualBoundingBoxAscent / 100, base = .5 + (a.fontBoundingBoxAscent - a.fontBoundingBoxDescent) / 200;
     if (!this.ruler) { this.ruler = document.createElement('div'); this.ruler.className = 'd ruler'; app.append(this.ruler); }
     const wide = (q) => { this.ruler.style.fontVariationSettings = fnt.open(q); return Math.max(...DAYS.map((d) => { this.ruler.textContent = d; return this.ruler.offsetWidth; })) / 100; };
-    this.m = { O: Math.min(this.z * .72 / cap, (this.wd - 150) / wide(1)), C: Math.min(this.cl * .53 / cap, (this.wd - 108) / wide(0)), mid: base - cap / 2, low: base + g.actualBoundingBoxDescent / 100 };
+    this.m = { O: Math.min(this.z * .72 / cap, (this.wd - 158) / wide(1)), C: Math.min(this.cl * .53 / cap, (this.wd - 108) / wide(0)), mid: base - cap / 2, low: base + g.actualBoundingBoxDescent / 100 };
   },
   // Runde kort er også høyere: de lukkede dagene og avkryssingen gir fra seg plass.
-  size() { const H = week.clientHeight, D = dock.offsetHeight; this.H = H; this.V = H - this.dh; this.wd = week.clientWidth; const tall = A.look === 'round'; this.cl = clamp(this.V * (tall ? .06 : .079), 27, tall ? 40 : 50); this.op = this.V - 6 * this.cl; this.z = clamp(this.op * .31, 44, 89); this.meas(); const tiny = this.op < 236, qh = tiny ? 44 : tall ? 58 : clamp(this.op * .25, 58, 78); app.classList.toggle('short', this.z < 88); app.classList.toggle('tiny', tiny); app.style.setProperty('--qh', qh + 'px'); app.style.setProperty('--ln', clamp(Math.floor((this.op - this.head() - 10 - (A.showChecks ? qh + 10 : 0) - (tall ? 72 : 60)) / 15.6), 1, 8)); this.last = null; wake(this); },
+  size() { const H = week.clientHeight, D = dock.offsetHeight; this.H = H; this.V = H - this.dh; this.wd = week.clientWidth; const tall = A.tiles === 'round'; this.cl = clamp(this.V * (tall ? .06 : .079), 27, tall ? 40 : 50); this.op = this.V - 6 * this.cl; this.z = clamp(this.op * .31, 44, 89); this.meas(); const tiny = this.op < 236, qh = tiny ? 44 : 48; app.classList.toggle('short', this.z < 88); app.classList.toggle('tiny', tiny); app.style.setProperty('--qh', qh + 'px'); app.style.setProperty('--ln', clamp(Math.floor((this.op - this.head() - 10 - (A.showChecks ? qh + 10 : 0) - (tall ? 72 : 60)) / 15.6), 1, 8)); this.last = null; wake(this); },
   head() { return Math.max(16 + this.m.O * this.m.low, this.z < 88 ? 84 : 108); },
   frame(dt) {
     if (!this.H) return false;
@@ -77,7 +81,7 @@ export const W = {
       const pull = clamp(this.b[i].v * .0007, -.18, .18);
       this.t[i].style.transform = `translateY(${lerp(this.cl / 2 - m.mid * fs * s, 8, q).toFixed(1)}px) scale(${s.toFixed(4)},${(s * (1 + pull)).toFixed(4)})`;
       const w = Math.round(q * 40) / 40; if (this.ot[i] !== w) { this.ot[i] = w; this.t[i].style.fontVariationSettings = F().open(w); }
-      const op = q > .5, txt = op ? `<span class="dt">${dateText(dayAt(i))}</span>${this.kc[i]}${this.n[i] ? `<button class="fin" data-fin="${dayAt(i)}" aria-pressed="${!!A.done[dayAt(i)]}">${A.done[dayAt(i)] ? 'Ferdig ✓' : 'Ferdig?'}</button>` : ''}` : dayAt(i) > today() || (!this.n[i] && dayAt(i) < A.firstUse) ? '' : String(this.n[i] || (dayAt(i) === today() ? '0' : 'Fyll inn')); if (this.ct?.[i] !== txt) { (this.ct = this.ct || [])[i] = txt; this.c[i].innerHTML = txt; }
+      const op = q > .5, txt = op ? `<span class="dt">${dateText(dayAt(i))}</span>${this.kc[i]}${this.n[i] ? `<button class="fin" data-fin="${dayAt(i)}" aria-pressed="${!!A.done[dayAt(i)]}">${A.done[dayAt(i)] ? 'Avsluttet ✓' : 'Avslutt dagen'}</button>` : ''}` : dayAt(i) > today() || (!this.n[i] && dayAt(i) < A.firstUse) ? '' : String(this.n[i] || (dayAt(i) === today() ? '0' : 'Fyll inn')); if (this.ct?.[i] !== txt) { (this.ct = this.ct || [])[i] = txt; this.c[i].innerHTML = txt; }
       this.c[i].style.transform = `translateY(${lerp((this.cl - 24) / 2, 14, q)}px)`; this.c[i].style.opacity = Math.abs(q - .5) * 2;
       this.d[i].classList.toggle('on', q > .62 && k1 < .2); if (q > .02) { const th = this.head(); this.d[i].style.top = th + 'px'; this.d[i].style.height = Math.max(90, this.op - th - 10) + 'px'; }
     }
@@ -89,7 +93,9 @@ export const W = {
 W.p.unit = W.k.unit = .1; W.cu.forEach((c) => { c.unit = .1; });
 // Ett trykk = klart, ett til = glipp, ett til = ikke svart. Alle dager kan rettes.
 export const QUICK = [['candy', 'Uten godteri og chips', 'Spiste godteri'], ['can', 'Uten brus', 'Drakk brus'], ['bolt', 'Uten energidrikk', 'Energidrikk uten trening', 'Energidrikk, men trente']];
-export const checkHtml = (d) => `<div class="quick">${QUICK.map(([k, yes, no, ok], j) => { const v = A.checks[k][d] || 0, t = v < 0 ? no : v === 2 ? ok : yes; return `<button data-quick="${k}" data-day="${d}" style="--i:${j}" class="${v > 0 ? 'yes' : v < 0 ? 'no' : ''}" aria-label="${t}${v ? '' : ', ikke krysset av'}"><i>${v > 0 ? ic('ok') : v < 0 ? ic('x') : ''}</i>${t}</button>`; }).join('')}</div>`;
+// Kort tekst på knappen: spørsmål til det er besvart, så svaret.
+const SHORT = { candy: ['Godteri?', 'Uten godteri', 'Spiste godteri'], can: ['Brus?', 'Uten brus', 'Drakk brus'], bolt: ['Energi?', 'Uten energi', 'Uten trening', 'Drakk og trente'] };
+export const checkHtml = (d) => `<div class="quick">${QUICK.map(([k, yes, no, ok], j) => { const v = A.checks[k][d] || 0, t = v < 0 ? no : v === 2 ? ok : yes; return `<button data-quick="${k}" data-day="${d}" style="--i:${j}" class="${v > 0 ? 'yes' : v < 0 ? 'no' : ''}" aria-label="${t}${v ? '' : ', ikke krysset av'}"><i>${v > 0 ? ic('ok') : v < 0 ? ic('x') : ''}</i>${SHORT[k][v < 0 ? 2 : v === 2 ? 3 : v ? 1 : 0]}</button>`; }).join('')}</div>`;
 
 draggable(week, {
   start() { W.drag = { on: true, p0: W.p.x, dy: 0, y: 0 }; },

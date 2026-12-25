@@ -197,5 +197,5 @@ describe('merker og brev', () => {
     expect(letterReady(s, w({}), MON + 29 * DAY)).toBe(''); expect(letterReady(s, w({}), MON + 30 * DAY)).toBe('time'); expect(letterReady(s, w({ broken: 2 }), MON + WEEK)).toBe('hard'); expect(letterReady(s, w({ broken: 2, mon: MON - WEEK }), MON + DAY)).toBe('');
     s.letter.read = MON; expect(letterReady(s, w({ broken: 2 }), MON + 40 * DAY)).toBe('');
   });
-  it('gammel lagring får de nye feltene', () => { const { badges, letter, filmSeen, showChecks, look, ...old } = freshState(); void badges; void letter; void filmSeen; void showChecks; void look; expect(upgrade(old)).toMatchObject({ showChecks: true, look: 'sharp', badges: {}, letter: null, filmSeen: 0 }); });
+  it('gammel lagring får de nye feltene', () => { const { badges, letter, filmSeen, showChecks, tiles, ...old } = freshState(); void badges; void letter; void filmSeen; void showChecks; void tiles; expect(upgrade(old)).toMatchObject({ showChecks: true, tiles: 'round', badges: {}, letter: null, filmSeen: 0 }); });
 });

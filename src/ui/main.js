@@ -187,7 +187,7 @@ app.addEventListener('click', (e) => {
   if (v = q('bw')) { const [k, d] = v.split(','), o = k in A.body ? A.body : A, L = { height: [130, 220], age: [13, 100] }[k] || [35, 250]; o[k] = clamp(o[k] + +d, ...L); return setNum($('#b-' + k), kg(o[k])); }
   if (v = q('mode')) { H.mode = v; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === v)); return H.marks(); }
   if (v = q('jump')) { H.svx.v = v === 'start' ? -500 : 500; wake(H); H.fresh = !calm(); if (v === 'start') { H.jump = true; H.l.scrollTop = 0; H.draw(); } else H.end(); return; }
-  const g = e.target.closest('[data-g]'); if (g?.dataset.g === 'camera') { A.camera = g.dataset.v; keep(); return V.cur.set(innBands()); } if (g?.dataset.g === 'look') { A.look = g.dataset.v; keep(); paint(); return W.size(); } if (g?.dataset.g === 'rstart') { A.rulesStart = +g.dataset.v; return pick('rstart', g.dataset.v); }
+  const g = e.target.closest('[data-g]'); if (g?.dataset.g === 'camera') { A.camera = g.dataset.v; keep(); return V.cur.set(innBands()); } if (g?.dataset.g === 'tiles') { A.tiles = g.dataset.v; keep(); paint(); return W.size(); } if (g?.dataset.g === 'rstart') { A.rulesStart = +g.dataset.v; return pick('rstart', g.dataset.v); }
   if (v = q('act')) { if (v.startsWith('rule-')) { const k = v.slice(5); A.rules[k] = !A.rules[k]; keep(); e.target.closest('[role=switch]').setAttribute('aria-checked', A.rules[k]); return; } return ACT[v]?.(); }
   const b = e.target.closest('.band'); if (b && week.contains(b) && +b.dataset.i !== W.open) W.go(+b.dataset.i);
 });
@@ -211,8 +211,8 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('.cam
 
 /* ---------- Farger, font og størrelse ---------- */
 const paint = () => {
-  const c = C(); app.className = `app ${F().id} ${calm() ? 'calm' : ''} ${W.z < 88 ? 'short' : ''} ${W.op < 236 ? 'tiny' : ''} ${A.look} ${A.showChecks ? '' : 'nochk'}`; for (const e of [app, document.body]) { e.style.setProperty('--ink', c.ink); e.style.setProperty('--paper', c.paper); } document.documentElement.style.setProperty('--ink', c.ink); tint(); W.fsz = 0; W.ot = [];
-  if (W.el) W.fill(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); redrawDays(); } if (!hist.hidden) { H.size(); H.lay(); H.draw(); }
+  const c = C(); app.className = `app ${F().id} ${calm() ? 'calm' : ''} ${W.z < 88 ? 'short' : ''} ${W.op < 236 ? 'tiny' : ''} ${A.tiles} ${A.showChecks ? '' : 'nochk'}`; for (const e of [app, document.body]) { e.style.setProperty('--ink', c.ink); e.style.setProperty('--paper', c.paper); } document.documentElement.style.setProperty('--ink', c.ink); tint(); W.fsz = 0; W.ot = [];
+  W.rowOf = null; if (W.el) W.fill(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); redrawDays(); } if (!hist.hidden) { H.size(); H.lay(); H.draw(); }
   document.fonts.load(`900 40px ${F().f}`).then(() => { W.fsz = 0; W.size(); fitD(dock); sizeViews(); mark(); });
 };
 const fit = () => {

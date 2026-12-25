@@ -73,7 +73,7 @@ body{position:fixed;inset:0}
 
 /* Runde kort: bildet fyller kortet, og navnet står på kortet */
 .nochk .tile{flex-basis:140px;max-width:280px}.round .tile{flex-basis:150px;max-width:300px;background:#fff;color:var(--ink);border-radius:26px;overflow:hidden}.round .tile span{padding:7px 14px 10px}.round .pic time{left:8px;bottom:8px;border-radius:10px;padding:5px 8px 6px}.round .again{flex-basis:118px}.round .pic em{margin-bottom:30px}
-.round .ph3{gap:10px}.round .quick button,.round .in,.round .find,.round .sysg button,.round .same button:not(:has([data-ph])){border-radius:20px}.round .sysg button{overflow:hidden}.round .it .im,.round .same i,.round .tl>i{border-radius:18px}.round .it .im,.round .bdg>div{overflow:hidden}.round .bdg>div{border-radius:22px}.round .hues u{border-radius:12px;overflow:hidden}.round .big{margin-inline:0;border-radius:26px}
+.round .ph3{gap:10px}.round .quick button{border-radius:16px}.round .in,.round .find,.round .sysg button,.round .same button:not(:has([data-ph])){border-radius:20px}.round .sysg button{overflow:hidden}.round .it .im,.round .same i,.round .tl>i{border-radius:18px}.round .it .im,.round .bdg>div{overflow:hidden}.round .bdg>div{border-radius:22px}.round .hues u{border-radius:12px;overflow:hidden}.round .big{margin-inline:0;border-radius:26px}
 
 /* Samlemerker */
 .bdg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bdg>div{aspect-ratio:3/4.4;display:flex;flex-direction:column;overflow:hidden;font-weight:800;animation:pop .45s calc(var(--i)*35ms) var(--spring) backwards}
