@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kameratest">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Kameratest</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Kameratest</h1>
+  <p id="install" hidden>Trykk Del i Safari og velg «Legg til på Hjem-skjerm». Åpne testen fra ikonet etterpå.</p>
+
+  <section id="testA">
+    <h2>A. iPhones kamera</h2>
+    <p>Trykk, ta bildet og velg «Bruk bilde». Gjør det tre ganger.</p>
+    <label class="big" for="fileA">Ta bilde</label>
+    <input id="fileA" class="vh" type="file" accept="image/*" capture="environment">
+  </section>
+
+  <section id="testB">
+    <h2>B. Kamera i appen</h2>
+    <p>Start kameraet og knips. Slå så på automatisk start, lukk appen helt og åpne den igjen tre ganger.</p>
+    <div id="live" hidden>
+      <video id="video" playsinline muted autoplay></video>
+      <button id="shoot" class="big">Knips</button>
+    </div>
+    <button id="startB">Start kameraet</button>
+    <label class="row"><input id="auto" type="checkbox"> Start kameraet når appen åpnes</label>
+    <div id="ask" class="ask" hidden>
+      <p>Spurte iPhonen om kameratilgang nå?</p>
+      <button data-asked="ja">Ja</button><button data-asked="nei">Nei</button>
+    </div>
+  </section>
+
+  <div id="last" hidden>
+    <img id="shot" alt="Siste bilde">
+    <div id="upright" class="ask">
+      <p>Står bildet riktig vei?</p>
+      <button data-upright="ja">Ja</button><button data-upright="nei">Nei</button>
+    </div>
+  </div>
+
+  <section>
+    <h2>C. Hent fra biblioteket</h2>
+    <p>Velg to eller tre bilder. Testen sjekker om tidspunktet følger med.</p>
+    <label class="btn" for="fileC">Velg bilder</label>
+    <input id="fileC" class="vh" type="file" accept="image/*" multiple>
+  </section>
+
+  <section>
+    <h2>D. Del til Claude</h2>
+    <p>Lager en PDF av de siste bildene. Velg Claude, og se om du kan velge prosjektet. Du trenger ikke sende den.</p>
+    <button id="makePdf">Lag PDF</button>
+    <button id="share" hidden>Del PDF</button>
+  </section>
+
+  <section>
+    <h2>Resultat</h2>
+    <p>Bildene blir på telefonen. Resultatet inneholder bare tider og tekniske opplysninger.</p>
+    <button id="copy">Kopier resultatet</button>
+    <button id="wipe" class="quiet">Slett testdata</button>
+    <p id="msg" role="status"></p>
+    <pre id="out"></pre>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
