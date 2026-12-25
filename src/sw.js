@@ -14,5 +14,5 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(SCOPE) || u.pathname.startsWith(`${SCOPE}kameratest`)) return;
   const home = e.request.mode === 'navigate' && (u.pathname === SCOPE || u.pathname === `${SCOPE}index.html`);
-  e.respondWith((async () => (await (await caches.open(CACHE)).match(home ? SCOPE : e.request, { ignoreSearch: home })) ?? fetch(e.request))());
+  e.respondWith((async () => (await (await caches.open(CACHE)).match(home ? SCOPE : e.request, { ignoreSearch: home, ignoreVary: true })) ?? fetch(e.request))());
 });

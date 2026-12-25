@@ -46,10 +46,13 @@ export const deletePhoto = async (id: string) => {
   const d = await dir();
   for (const t of [false, true]) await d.removeEntry(fileName(id, t)).catch((e) => { if (e.name !== 'NotFoundError') throw e; });
 };
-/** Fjerner filer som ikke hører til et måltid, for eksempel etter at appen ble lukket midt i en lagring. */
-export const sweep = async (known: Set<string>) => {
+/** Fjerner filer som ikke hører til et måltid. Ferske filer får ligge, så «Angre» og en lagring som pågår er trygge. */
+export const sweep = async (known: Set<string>, age = 864e5) => {
   const d = await dir();
-  for await (const name of (d as unknown as { keys(): AsyncIterable<string> }).keys()) if (!known.has(name.replace(/(-liten)?\.jpg$/, ''))) await d.removeEntry(name).catch(() => {});
+  for await (const [name, h] of (d as unknown as { entries(): AsyncIterable<[string, FileSystemFileHandle]> }).entries()) {
+    if (known.has(name.replace(/(-liten)?\.jpg$/, '')) || Date.now() - (await h.getFile()).lastModified < age) continue;
+    await d.removeEntry(name).catch(() => {});
+  }
 };
 export const wipePhotos = async () => {
   await (await navigator.storage.getDirectory()).removeEntry(DIR, { recursive: true }).catch((e) => { if (e.name !== 'NotFoundError') throw e; });

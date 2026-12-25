@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Kjernetest</title>
+<script type="module">
+import * as db from '../src/core/db.ts'; import * as ph from '../src/core/photos.ts'; import * as pdf from '../src/core/pdf.ts'; import * as bk from '../src/core/backup.ts'; import * as st from '../src/core/state.ts';
+Object.assign(window, { db, ph, pdf, bk, st, ready: true });
+</script>

@@ -27,7 +27,7 @@ export const makePdf = async ({ state: s, meals, exportId, empty, onProgress }: 
   text(`Snapmat, eksport ${exportId}`, 18, 'bold');
   text(`${meals.length} måltider. Neste sider viser dem med ID, tidspunkt, notat og bilde.`);
   text('Oppgave', 12, 'bold'); text(PROMPT);
-  text('Svarformat', 12, 'bold'); text(example(exportId, meals[0]?.id ?? 'M0001'), 9, 'normal', 'courier');
+  text('Svarformat', 12, 'bold'); text(example(exportId, 'M000000'), 9, 'normal', 'courier');
   text('Mål og regler', 12, 'bold');
   if (s.why) text(`Hvorfor: ${s.why}`);
   if (s.bodySet && !t.stop) text(`Program: ${p.n}. Per dag ca. ${t.kcal} kcal, ${t.pro} g protein, ${t.fett} g fett, ${t.karbo} g karbohydrat.`);

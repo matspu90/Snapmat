@@ -68,4 +68,6 @@ export interface AppState {
   /** Måneder (åååå-mm) og når de sist ble sikkerhetskopiert. */
   backups: Record<string, number>;
   firstUse: number;
+  /** Dagen varselet om tomme dager sist ble lukket. */
+  gapHush: number;
 }

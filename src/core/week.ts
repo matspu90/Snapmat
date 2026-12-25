@@ -33,7 +33,8 @@ export const weekInfo = (s: AppState, meals: Map<number, Meal[]>, mon: number, t
   const days = daysOfWeek(mon).map((day): DayInfo => { const x = sumNut(meals.get(day) ?? []); return { ...x, day, full: x.n > 0 && !x.wait && !!s.done[day] }; });
   const full = days.filter((d) => d.full);
   const avg = [0, 1, 2, 3].map((k) => full.reduce((a, d) => a + d.v[k]!, 0) / (full.length || 1)) as Nut;
-  const past = days.filter((d) => d.day < today || (d.day === today && s.done[d.day]));
+  // Dager før appen ble tatt i bruk er ikke glemt, så de teller ikke.
+  const past = days.filter((d) => d.n || d.day >= s.firstUse).filter((d) => d.day < today || (d.day === today && s.done[d.day]));
   const done = past.filter((d) => s.done[d.day] && d.n).length;
   let broken = 0, answered = 0;
   const on = RULE_KEYS.filter((k) => s.rules[k]);

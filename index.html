@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Snapmat</title>
+<meta name="description" content="Matlogg med bilder. Alt lagres på telefonen din.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fbeed3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snapmat">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-512.png">
+<link rel="stylesheet" href="/src/ui/fonts.css"><link rel="stylesheet" href="/src/ui/app.css"><link rel="stylesheet" href="/src/ui/extra.css">
+</head><body>
+<div class="app fA" id="app">
+  <section id="week" aria-label="Uka"></section>
+  <section id="hist" aria-label="Historikk" hidden></section>
+  <div id="views"></div>
+  <nav id="nav" aria-label="Deler"></nav>
+  <div class="dock" id="dock">
+    <label class="soft"><input type="file" accept="image/*" multiple id="lib"><svg viewBox="0 0 24 24"><use href="#i-pic"/></svg>Bibliotek</label>
+    <button class="soft" id="noPic"><svg viewBox="0 0 24 24"><use href="#i-pen"/></svg>Uten bilde</button>
+    <button class="cam" id="camL"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg><b class="d">Ta bilde</b></button>
+  </div>
+  <div id="over"></div><div id="toast" role="status"></div>
+</div>
+<input type="file" accept="image/*" capture="environment" id="cam" hidden><input type="file" accept=".zip,application/zip" multiple id="zip" hidden>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="i-cam"><path d="M3 8.5A1.5 1.5 0 0 1 4.500 7H7l1.600-2.500h6.800L17 7h2.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/><circle cx="12" cy="12.800" r="3.600"/></g>
+<g id="i-pic"><rect x="3" y="4.500" width="18" height="15" rx="2"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 17.500l5-5 3.500 3.500 3-3 4.500 4.500"/></g>
+<g id="i-pen"><path d="M4 20l1-4L16 5l3 3L8 19z"/></g><g id="i-find"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/></g>
+<g id="i-candy"><circle cx="12" cy="12" r="4.500"/><path d="M8.300 9.500L4 6.500l.6 5.500L4 17.500l4.300-3M15.700 9.500L20 6.500l-.6 5.500.6 5.500-4.300-3"/></g>
+<g id="i-can"><path d="M8 3h8l1.500 3v12L16 21H8l-1.500-3V6zM6.500 6h11M6.500 18h11"/></g><g id="i-bolt"><path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/></g><g id="i-gym"><path d="M3 10v4M6.500 7v10M17.500 7v10M21 10v4M6.500 12h11"/></g>
+<g id="i-ok"><path d="M5 12.500l4.500 4.500L19 7.500"/></g><g id="i-x"><path d="M6 6l12 12M18 6L6 18"/></g>
+</defs></svg>
+<script type="module" src="/src/ui/main.js"></script>
+</body></html>

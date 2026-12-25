@@ -1,0 +1,25 @@
+// Kjøres i siden: fyller appen med data og går gjennom alle skjermene. Brukes av layout.mjs i Chromium og WebKit.
+const D = 864e5, wait = (t) => new Promise((r) => setTimeout(r, t)), $1 = (s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent !== null || e.getClientRects().length).pop();
+window.seed = async (font, sys = font) => {
+  const o = await new Promise((r) => { const q = indexedDB.open('snapmat'); q.onsuccess = () => r(q.result); }), t = o.transaction(['meals', 'kv'], 'readwrite'), ms = t.objectStore('meals'), l = new Date(), T = Date.UTC(l.getFullYear(), l.getMonth(), l.getDate());
+  ms.clear(); const s = { v: 1, seq: 500000, exportSeq: 1, booted: true, bodySet: true, weight: 92.4, goal: 84, body: { height: 183, age: 34, sex: 5, act: 1.6, preg: 0 }, prog: 'ripped', progStart: T - 60 * D, adjust: 0, adjustedAt: 0, why: 'Mer overskudd til å leke med ungene', rules: { candy: true, can: true, bolt: true }, rulesStart: T - 50 * D, checks: { candy: {}, can: {}, bolt: {} }, done: {}, skipped: {}, weights: [], analyses: [{ exportId: 'E1-1', t: T, ids: ['M10001'], summary: 'Mye fisk og jevne måltider gjennom uka.', nextStep: 'Hvis jeg er sliten på torsdag, så lager jeg fisk fra fryseren.' }], periods: [], sys, font, calm: true, camera: 'live', autoCam: false, backups: {}, firstUse: T - 60 * D, gapHush: T };
+  let i = 0; for (let k = 0; k <= 58; k++) { if (k === 3 || k === 4) continue; const d = T - k * D; for (const [h, kind, title, nut, level] of [[7, 'Frokost', 'Havregrøt med blåbær', [420, 15, 11, 65], 2], [11, 'Lunsj', 'Kyllingsalat', [520, 45, 22, 35], 2], [17, 'Middag', k % 5 ? 'Laks og poteter' : 'Frossenpizza', [k % 6 ? 1400 : 2300, 68, k % 6 ? 60 : 130, 145], k % 5 ? 2 : 0]]) { const m = { id: `M${10000 + ++i}`, t: d + h * 36e5, kind, note: 'Med saus og vann', photo: false, updated: 1 }; if (k !== 1 || h < 17) Object.assign(m, { title, nut, level, tags: level ? [] : ['frossenpizza'], comment: 'Godt med grønt.' }); ms.put(m); } if (k) s.done[d] = true; for (const c of ['candy', 'can', 'bolt']) s.checks[c][d] = k === 6 ? -1 : 1; if (k % 3 === 0) s.weights.unshift({ t: d, kg: Math.round((92.4 + k * .07) * 10) / 10 }); }
+  t.objectStore('kv').put(s, 'state'); await new Promise((r) => { t.oncomplete = r; }); o.close();
+};
+const c = async (s) => { const e = $1(s); if (!e) throw Error(`mangler ${s}`); e.click(); document.activeElement?.blur(); await wait(60); }, top = async (y) => { $1('.view').scrollTo(0, y); await wait(60); };
+const tab = (t) => c(`[data-tab=${t}]`), shut = async () => { for (const s of ['.sheet [data-act=shut]', '.view.full [data-act=closefull]']) if ($1(s)) await c(s); };
+window.PAGES = [
+  ['idag', () => tab('dag')], ['annendag', async () => { document.querySelectorAll('#week .hit')[0].click(); await wait(60); }], ['tekst', () => c('#noPic')], ['heldag', () => c('[data-g=whole][data-v="1"]')],
+  ['maaltid', async () => { await shut(); await tab('dag'); await c('.day.on .tile'); }], ['hull', async () => { await shut(); await tab('uke'); await c('[data-act=analyse]'); }], ['hull2', () => c('[data-act=gaps]')],
+  ['uke', shut], ['ukedag', () => c('[data-sel="2"]')], ['eldre', () => c('[data-act=older]')], ['hist', () => tab('hist')], ['maal', () => tab('maal')], ['vekt', () => c('[data-act=weight]')], ['program', async () => { await shut(); await c('[data-act=prog]'); }], ['kropp', () => c('[data-act=bodyp]')],
+  ['hvorfor', async () => { await shut(); await c('[data-why=bolt]'); }], ['grunn', async () => { await shut(); await c('[data-act=editwhy]'); }], ['inn', async () => { await shut(); await c('[data-act=inn]'); }], ['regelstart', () => c('[data-act=rulestart]')], ['backup', async () => { await shut(); await c('[data-act=backup]'); await wait(150); }], ['slett', async () => { await shut(); await c('[data-act=wipe]'); }],
+  ...[1, 2, 3, 4, 5].map((n) => [`start${n}`, async () => { await shut(); if (n === 1) await c('[data-act=restart]'); else await c('[data-act=next]'); }]),
+];
+window.goPage = async (i) => { await PAGES[i][1](); await document.fonts.ready; await wait(40); return layoutErrors(); };
+void top;
+// Ett bilde gjennom biblioteket: HTML-fil inn, JPEG i OPFS ut.
+window.importTest = async () => {
+  await shut(); await tab('dag'); const k = document.createElement('canvas'); k.width = 1200; k.height = 900; const x = k.getContext('2d'); x.fillStyle = '#c33'; x.fillRect(0, 0, 1200, 900); const b = await new Promise((r) => k.toBlob(r, 'image/jpeg')), d = new DataTransfer(); d.items.add(new File([b], 'a.jpg', { type: 'image/jpeg' })); const i = document.querySelector('#lib'); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true }));
+  for (let n = 0; n < 50 && !document.querySelector('.day.on [data-ph][style*=blob]'); n++) await wait(100);
+  const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('snapmat-bilder'); let c = 0; for await (const _ of dir.keys()) c++; return [document.querySelector('#toast').textContent, !!document.querySelector('.day.on [data-ph][style*=blob]'), c];
+};

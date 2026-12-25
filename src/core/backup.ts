@@ -30,14 +30,15 @@ export const makeBackup = async (state: AppState, meals: Meal[], month: string, 
   return new File([zipSync(files, { level: 0 }) as Uint8Array<ArrayBuffer>], `snapmat-${month}.zip`, { type: 'application/zip' });
 };
 
-export interface Restored { meals: Meal[]; state: AppState | null; skipped: number }
+export interface Restored { meals: Meal[]; state: AppState | null; skipped: number; bad: string[] }
 /** Fletter inn backup. Et måltid som er endret senere på telefonen enn i fila, beholdes. */
 export const readBackup = async (files: File[], current: Meal[], hasData: boolean): Promise<Restored> => {
   const have = new Map(current.map((m) => [m.id, m])), out = new Map<string, Meal>();
+  const bad: string[] = [];
   let best: Manifest | null = null, skipped = 0;
   for (const f of files) {
     let z: Record<string, Uint8Array>, man: Manifest;
-    try { z = unzipSync(new Uint8Array(await f.arrayBuffer())); man = JSON.parse(strFromU8(z['snapmat.json']!)) as Manifest; } catch { throw new Error(`«${f.name}» er ikke en backup fra Snapmat, eller fila er skadet.`); }
+    try { z = unzipSync(new Uint8Array(await f.arrayBuffer())); man = JSON.parse(strFromU8(z['snapmat.json']!)) as Manifest; } catch { bad.push(f.name); continue; }
     if (man.format !== FORMAT || man.v !== 1 || !Array.isArray(man.meals)) throw new Error(`«${f.name}» er laget av en annen versjon av Snapmat.`);
     if (!best || man.made > best.made) best = man;
     for (const m of man.meals) {
@@ -48,5 +49,6 @@ export const readBackup = async (files: File[], current: Meal[], hasData: boolea
       out.set(m.id, m);
     }
   }
-  return { meals: [...out.values()], state: best && !hasData ? upgrade(best.state) : null, skipped };
+  if (!best) throw new Error(`«${bad[0]}» er ikke en backup fra Snapmat, eller fila er skadet. Åpne den i Filer og prøv igjen.`);
+  return { bad, meals: [...out.values()], state: best && !hasData ? upgrade(best.state) : null, skipped };
 };

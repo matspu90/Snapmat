@@ -19,8 +19,13 @@ const serviceWorker = (): Plugin => {
   };
 };
 
+const empty = join(import.meta.dirname, 'src/empty.ts');
+
 export default defineConfig({
   base: '/Snapmat/',
+  define: { __VER__: JSON.stringify(process.env.npm_package_version ?? '') },
+  // jsPDF kan tegne HTML med disse. Snapmat gjør ikke det, så de holdes ute av bygget.
+  resolve: { alias: { html2canvas: empty, dompurify: empty, canvg: empty } },
   build: { target: 'safari26', assetsInlineLimit: 0, modulePreload: { polyfill: false } },
   plugins: [serviceWorker()],
 });

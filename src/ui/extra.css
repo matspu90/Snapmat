@@ -1,0 +1,18 @@
+/* Det som er nytt i appen, utover designet i app.css */
+body{background:var(--paper,#f2eadb);position:fixed;inset:0}
+.camera{position:absolute;inset:0;z-index:16;background:#000;color:#fff}
+.camera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.camera .shut{position:absolute;left:10px;top:calc(var(--top) + 6px);min-height:48px;padding:0 18px;border-radius:18px;background:#000b;color:#fff;font-weight:800}
+.camera .shoot{position:absolute;right:0;bottom:0;width:65.5%;height:max(146px,23.5%);background:#fff;color:#000;border-radius:var(--r) 0 0 0;display:grid;place-items:center;padding-bottom:var(--bot)}
+.camera .shoot:active{opacity:.75}.camera .shoot svg{width:76px;height:76px;stroke-width:1.5}.camera .shoot:disabled{opacity:.4}
+.camera .wait{position:absolute;left:18px;right:18px;top:38%;font-size:19px;text-align:center}.camera .wait.bad{display:flex;flex-direction:column;gap:12px;align-items:stretch;top:24%}
+.camera .bad button{min-height:60px;border-radius:22px;background:#fff;color:#000;font-weight:800;font-size:18px}.camera .bad .again{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.gone{position:relative}.gone::before{content:"Bilde mangler";position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink);text-align:center}
+.date{position:relative;min-height:46px;padding:0 14px;border-radius:17px;background:#fff;color:var(--ink);font-weight:800;font-size:15.5px;display:inline-flex;align-items:center}
+.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0}.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}.date:focus-within{outline:3px solid currentColor}
+.sel{user-select:text;-webkit-user-select:text}.nogoal u{display:none}
+.big{flex:none;margin-top:calc(var(--top)*-1 - 8px)}
+.seg button:disabled{opacity:.35}
+@media(min-width:600px){.app{left:50%;right:auto;width:440px;margin-left:-220px}}
+.same button:not(:has([data-ph])){background:#fff;color:var(--ink);padding:10px;min-height:64px;align-self:start}.same i:not([data-ph]){display:none}
+.ch [aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff8}
