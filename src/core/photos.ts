@@ -42,6 +42,13 @@ export const getPhoto = async (id: string, thumb = false): Promise<File | null> 
     throw e;
   }
 };
+/** Kopierer begge størrelsene uten å pakke dem på nytt. */
+export const copyPhoto = async (from: string, to: string): Promise<boolean> => {
+  const [big, small] = await Promise.all([getPhoto(from), getPhoto(from, true)]);
+  if (!big || !small) return false;
+  await putRaw(to, false, big); await putRaw(to, true, small);
+  return true;
+};
 export const deletePhoto = async (id: string) => {
   const d = await dir();
   for (const t of [false, true]) await d.removeEntry(fileName(id, t)).catch((e) => { if (e.name !== 'NotFoundError') throw e; });

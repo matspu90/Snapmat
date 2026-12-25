@@ -1,5 +1,6 @@
 import type { AppState, Level, Meal, Nut } from './types';
 import { consistent } from './nutrition';
+import { PORTIONS, scale } from './repeat';
 import { dateText, dayName, dayOf, hm } from './time';
 
 export const TAGS = ['fisk', 'kjøtt', 'kylling', 'egg', 'meieri', 'grønnsaker', 'frukt', 'belgvekster', 'fullkorn', 'frossenpizza', 'hurtigmat', 'bearbeidet kjøtt', 'godteri', 'snacks', 'sukkerdrikk', 'alkohol'] as const;
@@ -9,6 +10,8 @@ export const PROMPT = `Analyser måltidene i PDF-en. Bruk bilde og notat. Anslå
 Vurder hvert måltid likt hver uke. "more": mest råvarer som fisk, grønt, frukt, belgvekster eller fullkorn. "less": mest godteri, snacks, sukkerdrikk, frossenpizza, hurtigmat eller bearbeidet kjøtt. "ok": alt annet, også når du er i tvil. Vurder maten, ikke personen.
 Oppgi kcal og gram protein, fett og karbohydrat for hvert måltid. Sjekk at 4 × protein + 9 × fett + 4 × karbohydrat stemmer omtrent med kcal, unntatt ved alkohol. Ikke tilpass anslagene til målene.
 Noen ID-er er en hel dag beskrevet bare med tekst. Gi ett samlet anslag for dagen.
+"Porsjon" er brukerens eget anslag: liten er klart mindre enn vanlig, stor er klart mer. La den styre mengden.
+"Samme som" betyr at måltidet er likt et tidligere. Det er spist på nytt og skal ha eget svar. Finnes originalen i PDF-en, gi samme tall, justert for porsjon.
 Velg tags bare fra denne listen: ${TAGS.join(', ')}.
 Svar med maks fem setninger på norsk, og deretter én JSON-blokk i formatet under.
 Ta med alle ID-er nøyaktig én gang. Gi ett råd for neste uke, formulert som "Hvis ..., så ...".
@@ -21,6 +24,8 @@ export const example = (exportId: string, id: string) => JSON.stringify({
 }, null, 1);
 
 export const mealHead = (m: Meal) => { const d = dayOf(m.t); return `${m.id}  ${dayName(d)} ${dateText(d)}, ${m.wholeDay ? 'hele dagen, bare tekst' : `kl. ${hm(m.t)}, ${m.kind.toLowerCase()}`}`; };
+/** Porsjon og gjenbruk, til linja under overskriften. */
+export const mealFacts = (m: Meal, orig?: Meal) => [m.portion && `Porsjon: ${PORTIONS.find((p) => p[0] === m.portion)![1].toLowerCase()}`, m.same && `Samme som ${m.same}${orig ? ` (${dateText(dayOf(orig.t))})` : ''}`].filter(Boolean).join('. ');
 
 export interface Item { id: string; title: string; nut: Nut; level: Level; tags: string[]; comment: string; unsure: boolean }
 export interface Parsed { exportId: string; items: Item[]; missing: string[]; unknown: string[]; bad: string[]; summary: string; nextStep: string }
@@ -68,7 +73,14 @@ export const applyAnswer = (s: AppState, meals: Meal[], p: Parsed, at: number): 
   for (const m of meals) {
     const i = by.get(m.id);
     if (!i) continue;
-    Object.assign(m, { title: i.title || m.title, nut: i.nut, level: i.level, tags: i.tags, comment: i.comment, unsure: i.unsure, updated: at });
+    Object.assign(m, { title: i.title || m.title, nut: scale(i.nut, m.sentAs, m.portion), level: i.level, tags: i.tags, comment: i.comment, unsure: i.unsure, updated: at });
+    changed.push(m);
+  }
+  // Gjenbrukte måltider som venter på tall, får dem fra originalen.
+  for (const m of meals) {
+    const o = m.same && !m.nut && !by.has(m.id) ? changed.find((x) => x.id === m.same) : undefined;
+    if (!o?.nut) continue;
+    Object.assign(m, { title: o.title, nut: scale(o.nut, o.portion, m.portion), level: o.level, tags: structuredClone(o.tags), comment: o.comment, unsure: o.unsure, updated: at });
     changed.push(m);
   }
   s.analyses = [...s.analyses.filter((a) => a.exportId !== p.exportId), { exportId: p.exportId, t: at, ids: p.items.map((i) => i.id), summary: p.summary, nextStep: p.nextStep }].sort((a, b) => a.t - b.t);

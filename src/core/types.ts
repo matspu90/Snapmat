@@ -3,6 +3,7 @@ import type { Kind } from './time';
 /** [kcal, protein, fett, karbo] */
 export type Nut = [number, number, number, number];
 export type Level = 0 | 1 | 2;
+export type Portion = 'S' | 'M' | 'L';
 
 export interface Meal {
   id: string;
@@ -22,6 +23,12 @@ export interface Meal {
   /** Gram og kalorier fra analysen stemmer ikke sammen. */
   unsure?: boolean;
   exportId?: string;
+  /** Brukerens eget anslag. Mangler: ikke valgt, regnes som vanlig. */
+  portion?: Portion;
+  /** Porsjonen Claude fikk vite om i siste eksport, så senere endringer kan regnes om. */
+  sentAs?: Portion;
+  /** Gjenbrukt måltid: ID-en til det første. */
+  same?: string;
   updated: number;
 }
 

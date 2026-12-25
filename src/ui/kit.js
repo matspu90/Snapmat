@@ -128,5 +128,7 @@ export const pick = (g, v) => $$(`[data-g=${g}]`).forEach((b) => b.setAttribute(
 export const chips = (g, a, on) => `<div class="ch">${a.map(([v, t]) => `<button data-g="${g}" data-v="${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`;
 // Meldinger om dagen legger seg over avkryssingen, så den kan trykkes igjen.
 const lift = () => { const q = $('.day.on .quick'), a = app.getBoundingClientRect(); if (q) toast.style.setProperty('--up', `${a.bottom - q.getBoundingClientRect().top + 8}px`); else toast.style.removeProperty('--up'); };
-export const say = (html, ms = 6000, up = false) => { clearTimeout(say.t); delete toast.dataset.gap; toast.className = up ? 'up' : ''; if (up) lift(); toast.innerHTML = `<div>${html}</div>`; const end = () => { if (toast.contains(document.activeElement) && document.activeElement.matches('input')) say.t = setTimeout(end, 2500); else toast.innerHTML = ''; }; say.t = setTimeout(end, ms); };
+export const say = (html, ms = 6000, up = false) => { clearTimeout(say.t); delete toast.dataset.gap; toast.className = up ? 'up' : ''; if (up) lift(); toast.innerHTML = `<div>${html}</div>`; const end = say.end = () => { if (toast.contains(document.activeElement) && document.activeElement.matches('input')) say.t = setTimeout(end, 2500); else toast.innerHTML = ''; }; say.t = setTimeout(end, ms); };
+/** Lar meldingen stå litt til når den er i bruk. */
+export const linger = (ms) => { clearTimeout(say.t); say.t = setTimeout(say.end, ms); };
 export const hush = () => { clearTimeout(say.t); toast.innerHTML = ''; delete toast.dataset.gap; };

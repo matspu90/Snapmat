@@ -1,9 +1,12 @@
 // Uka: sju ruter som bøyer seg når du drar.
 import { $, C, F, Spring, app, calm, clamp, dock, draggable, edgePath, esc, hydrate, ic, lerp, mkBends, mkSvg, tn, wake, week } from './kit';
-import { A, dayMeals, mon, title, today } from './store';
+import { A, dayMeals, meals, mon, now, title, today } from './store';
+import { again } from '../core/repeat';
 import { DAY, DAYS, dateText, hm, wd } from '../core/time';
 import { sumNut } from '../core/nutrition';
 
+// Ett trykk logger det du pleier å spise nå.
+const againHtml = (m) => `<button class="tile again" style="--i:0" data-again="${m.id}" aria-label="Logg samme som sist: ${esc(title(m))}"><div class="pic" ${m.photo ? `data-ph="${m.id}"` : ''}>${m.photo ? '' : `<em>${esc(title(m))}</em>`}<time>+ Logg</time></div><span>Som sist</span></button>`;
 const dayAt = (i) => mon() + i * DAY;
 export const W = {
   p: new Spring(wd(today()), 190, 21), k: new Spring(0, 170, 24), b: mkBends(7), cx: 200, y: [], drag: null, open: wd(today()),
@@ -18,8 +21,9 @@ export const W = {
       this.paths[i].setAttribute('fill', col[i][0]); e.style.color = col[i][1];
       if (only !== undefined && only !== i) return;
       const ms = dayMeals(dayAt(i)), late = dayAt(i) > today(); this.n = this.n || []; this.n[i] = ms.length;
-      this.d[i].innerHTML = `<div class="ph3">${ms.length ? ms.map((m, j) => `<button class="tile" style="--i:${j}" data-meal="${m.id}"><div class="pic" ${m.photo ? `data-ph="${m.id}"` : ''}>${m.photo ? '' : `<em>${esc(title(m))}</em>`}${m.wholeDay ? '' : `<time>${hm(m.t)}</time>`}</div><span>${m.wholeDay ? 'Hele dagen' : m.kind}</span></button>`).join('')
-        : `<div class="empty">${late ? '<p>Denne dagen har ikke vært ennå.</p>' : `<p>${dayAt(i) === today() ? 'Ingenting logget i dag ennå.' : 'Ingenting logget. Det teller ikke som en glipp.'}</p><button data-fill="${dayAt(i)}">Fyll inn</button>`}</div>`}</div>${late ? '' : checkHtml(dayAt(i))}`; hydrate(this.d[i]); const sum = sumNut(ms); this.kc = this.kc || []; this.kc[i] = sum.v[0] ? `ca. ${tn(Math.round(sum.v[0] / 10) * 10)} kcal` : '';
+      const sm = dayAt(i) === today() ? again(meals, now()) : null;
+      this.d[i].innerHTML = `<div class="ph3">${sm ? againHtml(sm) : ''}${ms.length ? ms.map((m, j) => `<button class="tile" style="--i:${j}" data-meal="${m.id}"><div class="pic" ${m.photo ? `data-ph="${m.id}"` : ''}>${m.photo ? '' : `<em>${esc(title(m))}</em>`}${m.wholeDay ? '' : `<time>${hm(m.t)}</time>`}</div><span>${m.wholeDay ? 'Hele dagen' : m.kind}</span></button>`).join('')
+        : `<div class="empty">${late ? '<p>Denne dagen har ikke vært ennå.</p>' : `<p>${dayAt(i) === today() ? 'Ingenting logget i dag ennå.' : 'Ingenting logget. Det teller ikke som en glipp.'}</p>${sm ? '' : `<button data-fill="${dayAt(i)}">Fyll inn</button>`}`}</div>`}</div>${late ? '' : checkHtml(dayAt(i))}`; hydrate(this.d[i]); const sum = sumNut(ms); this.kc = this.kc || []; this.kc[i] = sum.v[0] ? `ca. ${tn(Math.round(sum.v[0] / 10) * 10)} kcal` : '';
     });
     this.last = null; wake(this);
   },

@@ -77,16 +77,16 @@ const prepare = async (list) => {
   try {
     const { makePdf, emptyDays } = await import('../core/pdf');
     const exportId = `E${A.seq % 1000}-${++A.exportSeq}`;
-    const file = await makePdf({ state: A, meals: list, exportId, empty: emptyDays(list, allDays()), onProgress: (k) => { txt(`Gjør klar ${k} av ${list.length}`); if (id !== job || !$('#send')) throw new Error('avbrutt'); } });
-    const b = at(); if (!b) return; pdf = { file, exportId, list }; b.disabled = false; txt(`PDF med ${list.length} ${list.length === 1 ? 'måltid' : 'måltider'}, ${tn(Math.max(1, file.size / 1e6))} MB. Velg Claude i delemenyen.`);
+    const file = await makePdf({ state: A, meals: list, exportId, empty: emptyDays(list, allDays()), all: meals, onProgress: (k) => { txt(`Gjør klar ${k} av ${list.length}`); if (id !== job || !$('#send')) throw new Error('avbrutt'); } });
+    const b = at(); if (!b) return; pdf = { file, exportId, list, as: list.map((m) => m.portion) }; b.disabled = false; txt(`PDF med ${list.length} ${list.length === 1 ? 'måltid' : 'måltider'}, ${tn(Math.max(1, file.size / 1e6))} MB. Velg Claude i delemenyen.`);
   } catch (e) { if (e.message !== 'avbrutt') { console.error(e); txt('PDF-en ble ikke laget. Lukk siden og prøv igjen.'); } }
 };
 export const send = async () => {
-  if (!pdf) return; const { file, exportId, list } = pdf;
+  if (!pdf) return; const { file, exportId, list, as } = pdf;
   // Meldingen kopieres i samme trykk, for delemenyen tar bare med fila.
   navigator.clipboard?.writeText(MSG).catch(() => {});
   try { await shareFile(file); } catch (e) { if (e.name === 'AbortError') return; return say('<span style="flex:1;padding:10px 0">Delemenyen åpnet seg ikke. Prøv en gang til.</span>'); }
-  for (const m of list) m.exportId = exportId; keep(list);
+  for (const [i, m] of list.entries()) { m.exportId = exportId; if (as[i]) m.sentAs = as[i]; else delete m.sentAs; } keep(list);
   const t = $('#sendt'); if (t) t.textContent = 'Sendt. En kort melding er kopiert, lim den inn sammen med PDF-en.'; V.full?.size();
 };
 
@@ -116,7 +116,7 @@ const check = (text) => {
 };
 export const toggleAnswer = (id) => { if (off.has(id)) off.delete(id); else off.add(id); V.full.set(checkBands()); };
 export const useAnswer = () => {
-  if (!answer) return; answer.items = answer.items.filter((i) => !off.has(i.id)); if (!answer.items.length) return closeFull(); const ids = new Set(answer.items.map((i) => i.id)), before = structuredClone(meals.filter((m) => ids.has(m.id))), an = A.analyses;
+  if (!answer) return; answer.items = answer.items.filter((i) => !off.has(i.id)); if (!answer.items.length) return closeFull(); const ids = new Set(answer.items.map((i) => i.id)), before = structuredClone(meals.filter((m) => ids.has(m.id) || ids.has(m.same))), an = A.analyses;
   const changed = applyAnswer(A, meals, answer, now()); for (const m of changed) m.updated = Date.now(); keep(changed); answer = null; closeFull(); showDay(-1); if (S.tab === 'uke') refresh(true); else tab('uke'); refresh();
   say(`<span style="flex:1">${changed.length} måltider har fått tall</span><button data-act="undo">Angre</button>`, 8000);
   say.undo = () => { A.analyses = an; for (const b of before) { const m = meals.find((x) => x.id === b.id); if (!m) continue; for (const k of Object.keys(m)) delete m[k]; Object.assign(m, b, { updated: Date.now() }); } keep(before.map((b) => meals.find((x) => x.id === b.id)).filter(Boolean)); refresh(true); hush(); };

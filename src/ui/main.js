@@ -7,7 +7,7 @@ import { decode, exifTime, primeThumb, savePhoto, sweep } from '../core/photos';
 import { QUICK, W, checkHtml } from './week';
 import { H } from './history';
 import { advice, curveGeo, firstBack, innBands, maalBands, ukeBands } from './cards';
-import { askGap, gapDays as gapList, openAdd, openGaps, openMeal, openRuleStart, openWeight, openWhy, openWhyEdit, saveGaps, skipGap } from './sheets';
+import { askGap, choosePortion, copyMeal, portionRow, gapDays as gapList, openAdd, openGaps, openMeal, openRuleStart, openWeight, openWhy, openWhyEdit, saveGaps, skipGap } from './sheets';
 import * as flow from './flow';
 import { openCamera } from './camera';
 import { fillScreen, tint } from './full';
@@ -44,7 +44,7 @@ const store = async (src, w, h, t) => {
   add(m); try { await save([m]); } catch (e) { drop(m); throw e; } primeThumb(m.id, small); return { m, small };
 };
 const noteToast = (m) => {
-  say(`<input placeholder="Lagret. Saus? Drikke?" aria-label="Notat til bildet" enterkeyhint="done" maxlength="1500">${undoBtn}`, 8000); say.undo = undoPhotos([m]);
+  say(`<input placeholder="Lagret. Saus? Drikke?" aria-label="Notat til bildet" enterkeyhint="done" maxlength="1500">${undoBtn}${portionRow(m)}`, 8000); say.undo = undoPhotos([m]);
   const n = $('input', toast); let t = 0; const put = () => { clearTimeout(t); if (m.note === n.value.trim() || !find(m.id)) return; m.note = n.value.trim(); m.updated = Date.now(); keep([m]); H.dirty = true; const s = $(`.day [data-meal="${m.id}"]`); if (s) s.title = m.note; };
   n.oninput = () => { clearTimeout(t); t = setTimeout(put, 400); }; n.onblur = put; n.onkeydown = (e) => { if (e.key === 'Enter') { n.blur(); hush(); } };
 };
@@ -121,8 +121,9 @@ const ACT = {
 };
 app.addEventListener('click', (e) => {
   const q = (a) => e.target.closest(`[data-${a}]`)?.dataset[a]; let v;
-  if (v = q('tab')) return tab(v); if (v = q('meal')) return openMeal(v); if (v = q('fill')) return openAdd(+v, +v < today()); if (v = q('skip')) return skipGap(+v);
+  if (v = q('tab')) return tab(v); if (v = q('meal')) return Date.now() - once.at < 500 ? undefined : openMeal(v); if (v = q('fill')) return openAdd(+v, +v < today()); if (v = q('skip')) return skipGap(+v);
   if (v = q('fin')) { if (A.done[v]) delete A.done[v]; else A.done[v] = true; keep(); W.last = null; refresh(); return note(A.done[v] ? 'Dagen er ferdig og teller i snittet' : 'Dagen er åpen igjen', 2500, true); }
+  if (v = q('por')) return choosePortion(q('of'), v); if (v = q('again')) return void once(v);
   if (v = q('quick')) return quick(v, +q('day'));
   if ((v = q('sel')) !== undefined) {
     // Tastatur og hjelpemidler gir ikke noe punkt, så da brukes søylen.
@@ -143,6 +144,8 @@ app.addEventListener('click', (e) => {
   if (v = q('act')) { if (v.startsWith('rule-')) { const k = v.slice(5); A.rules[k] = !A.rules[k]; keep(); e.target.closest('[role=switch]').setAttribute('aria-checked', A.rules[k]); return; } return ACT[v]?.(); }
   const b = e.target.closest('.band'); if (b && week.contains(b) && +b.dataset.i !== W.open) W.go(+b.dataset.i);
 });
+// Doble trykk skal verken gi to måltider eller åpne det nye.
+const once = async (id) => { if (once.on || !find(id)) return; once.on = true; once.at = Date.now(); try { await copyMeal(find(id), today()); } finally { once.on = false; once.at = Date.now(); } };
 // Ett trykk er klart, to er glipp, tre er ikke svart. Energidrikk har også «men trente».
 const quick = (k, d) => {
   const i = wd(d), old = A.checks[k][d] || 0, cyc = k === 'bolt' ? [1, 2, -1, 0] : [1, -1, 0], nx = cyc[(cyc.indexOf(old) + 1) % cyc.length], set = (v) => { if (v) A.checks[k][d] = v; else delete A.checks[k][d]; keep(); const t = $('.quick', W.d[i]); if (t) t.outerHTML = checkHtml(d); };
@@ -178,6 +181,7 @@ const wakeUp = () => {
   // En ny versjon tas i bruk mens appen ligger i bakgrunnen og ingenting er halvferdig.
   if (document.hidden) { hidden = Date.now(); if (S.waiting && !$('.sheet,.view.full,.camera,#toast input')) { S.reload = true; S.waiting.postMessage('oppdater'); } return; }
   if (day !== today()) { day = today(); refresh(); if (S.tab === 'dag') W.goDay(day); }
+  else if (hidden) W.fill(wd(day)); // forslaget følger klokka
   if (hidden && Date.now() - hidden > 6e5) { if (A.booted && A.autoCam && A.camera === 'live' && !$('.sheet,.view.full,.camera')) camera(); else setTimeout(askGap, 1200); void S.reg?.update().catch(() => {}); }
 };
 const start = async () => {

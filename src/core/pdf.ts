@@ -1,10 +1,10 @@
 // Lastes først når brukeren sender til analyse.
 import { jsPDF } from 'jspdf';
 import type { AppState, Meal } from './types';
-import { PROMPT, example, mealHead } from './analysis';
+import { PROMPT, example, mealFacts, mealHead } from './analysis';
 import { program, target } from './nutrition';
 import { RULES, RULE_KEYS } from './week';
-import { dateText, dayName, dayOf } from './time';
+import { dateText, dayName, dayOf, hm } from './time';
 import { decode, getPhoto, toJpeg } from './photos';
 
 export const MAX_MEALS = 120; // to per side holder PDF-en godt under 100 sider, som er grensen for at Claude ser bildene
@@ -12,9 +12,9 @@ const W = 210, H = 297, M = 14;
 // Standardfontene i PDF kan bare Latin-1, så andre tegn (emoji) byttes ut.
 const safe = (s: string) => s.replace(/[–—−]/g, '-').replace(/[“”]/g, '"').replace(/[’‘]/g, "'").replace(/…/g, '...').replace(/[^\n\x20-\x7e\xa0-\xff]/gu, '?');
 
-export interface PdfInput { state: AppState; meals: Meal[]; exportId: string; empty: number[]; onProgress?: (n: number) => void }
+export interface PdfInput { state: AppState; meals: Meal[]; exportId: string; empty: number[]; all: Meal[]; onProgress?: (n: number) => void }
 
-export const makePdf = async ({ state: s, meals, exportId, empty, onProgress }: PdfInput): Promise<File> => {
+export const makePdf = async ({ state: s, meals, exportId, empty, all, onProgress }: PdfInput): Promise<File> => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   let y = 20;
   const text = (t: string, size = 10, style: 'normal' | 'bold' = 'normal', font: 'helvetica' | 'courier' = 'helvetica') => {
@@ -33,6 +33,12 @@ export const makePdf = async ({ state: s, meals, exportId, empty, onProgress }: 
   if (s.bodySet && !t.stop) text(`Program: ${p.n}. Per dag ca. ${t.kcal} kcal, ${t.pro} g protein, ${t.fett} g fett, ${t.karbo} g karbohydrat.`);
   text(`Regler: ${RULE_KEYS.filter((k) => s.rules[k]).map((k) => RULES[k]).join('. ') || 'ingen'}.`);
   if (empty.length) text(`Dager uten registrering i perioden: ${empty.map((d) => `${dayName(d)} ${dateText(d)}`).join(', ')}. Ikke gjett på disse.`);
+  const reused = reusedIn(meals, all), byId = new Map(all.map((m) => [m.id, m]));
+  if (reused.length) {
+    text('Gjenbrukte måltider med tall fra før', 12, 'bold');
+    text('Disse er spist i perioden og talt med i appen. Bruk dem i oppsummeringen, men ikke ta dem med i JSON.');
+    text(reused.map((m) => `${dayName(dayOf(m.t))} ${dateText(dayOf(m.t))} kl. ${hm(m.t)}: ${m.title || m.note}, ca. ${m.nut![0]} kcal`).join('\n'), 9);
+  }
 
   const half = (H - 2 * M) / 2;
   let slot = 2;
@@ -41,7 +47,7 @@ export const makePdf = async ({ state: s, meals, exportId, empty, onProgress }: 
     const top = M + slot * half;
     doc.setFont('helvetica', 'bold').setFontSize(13).text(safe(mealHead(m)), M, top + 5);
     doc.setFont('helvetica', 'normal').setFontSize(11);
-    const lines = (doc.splitTextToSize(safe(m.note ? `Notat: ${m.note}` : 'Uten notat'), W - 2 * M) as string[]).slice(0, m.photo ? 5 : 22);
+    const lines = (doc.splitTextToSize(safe([mealFacts(m, byId.get(m.same ?? '')), m.note ? `Notat: ${m.note}` : 'Uten notat'].filter(Boolean).join('\n')), W - 2 * M) as string[]).slice(0, m.photo ? 5 : 22);
     doc.text(lines, M, top + 11);
     const file = m.photo ? await getPhoto(m.id) : null;
     if (file) {
@@ -53,6 +59,9 @@ export const makePdf = async ({ state: s, meals, exportId, empty, onProgress }: 
   }
   return new File([doc.output('arraybuffer')], `snapmat-${exportId}.pdf`, { type: 'application/pdf' });
 };
+
+/** Gjenbrukte måltider som alt har tall, i dagene eksporten dekker. */
+export const reusedIn = (list: Meal[], all: Meal[]) => (list.length ? all.filter((m) => m.same && m.nut && dayOf(m.t) >= dayOf(list[0]!.t) && dayOf(m.t) <= dayOf(list.at(-1)!.t)).slice(0, 40) : []);
 
 /** Alt som ikke er analysert, eldste først. */
 export const pending = (meals: Meal[]) => meals.filter((m) => !m.nut);

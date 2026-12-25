@@ -34,3 +34,10 @@ body{position:fixed;inset:0}
 .orb .bars i,.orb .bars em{animation:none}.orb .bars em{background:var(--bg)}
 .orb .glass{background:color-mix(in srgb,currentColor 16%,var(--bg))}
 #cap>div{position:absolute;inset:0}
+
+/* Samme som sist: egen ramme, så forslaget ikke ser ut som noe som alt er logget. */
+.again{flex:0 0 108px}.again .pic{box-shadow:inset 0 0 0 3px var(--ink)}.again .pic[style*=blob]{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 200px #fff6}.again .pic time{background:var(--ink)}
+/* Porsjon under meldingen og i måltidet */
+#toast>div:has(.por){flex-wrap:wrap;padding-bottom:8px}.por{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-left:-10px;width:calc(100% + 10px)}
+#toast .por button{min-height:44px;padding:0 6px;background:color-mix(in srgb,var(--ink) 10%,#fff);color:var(--ink)}#toast .por [aria-pressed=true]{background:var(--ink);color:#fff}
+.porl{justify-content:flex-start;margin-top:8px}.porl .ch{margin-top:0}

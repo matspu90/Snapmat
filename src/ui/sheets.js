@@ -1,35 +1,36 @@
 // Arkene: skriv inn mat, ett måltid, tomme dager, vekt, grunn og startdato.
-import { $, $$, C, V, app, chips, clamp, closeFull, closeSheet, draggable, esc, goBand, hush, kg, kg1, num, openFull, pal, paper, pick, say, setNum, sheet, tn } from './kit';
+import { $, $$, C, V, app, chips, clamp, closeFull, closeSheet, draggable, esc, goBand, hush, kg, kg1, num, openFull, pal, paper, pick, linger, say, setNum, sheet, tn } from './kit';
 import { A, add, allDays, drop, find, meals, nextId, now, title, today } from './store';
 import { DAY, DAYS, KINDS, MIN, dateText, dayName, dayOf, fromInput, hm, isoDay, kindAt, toInput, wd } from '../core/time';
 import { logWeight } from '../core/nutrition';
 import { gaps } from '../core/week';
-import { getPhoto, primeThumb, savePhoto } from '../core/photos';
+import { PORTIONS, repeat, setPortion, usual } from '../core/repeat';
+import { copyPhoto, getPhoto } from '../core/photos';
 import { keep, refresh, see } from './main';
 import { closeBar } from './cards';
 
 const AT = { Frokost: 480, Lunsj: 720, Mellommat: 930, Middag: 1050, Kvelds: 1260 };
 const undoBtn = '<button data-act="undo">Angre</button>';
 export const remove = (m) => { drop(m); keep([], [m.id]); refresh(); };
-const added = (m, text) => { add(m); keep([m]); refresh(); see(m); say(`<span style="flex:1">${text}</span>${undoBtn}`); say.undo = () => { remove(m); hush(); }; };
+const added = (m, text) => { add(m); keep([m]); refresh(); see(m); say(`<span style="flex:1">${text}</span>${undoBtn}${m.wholeDay ? '' : portionRow(m)}`, m.wholeDay ? 6000 : 8000); say.undo = () => { remove(m); hush(); }; };
 
-// Rettene du logger oftest den siste tida, uten doble navn.
-const usual = () => {
-  const n = new Map(), from = today() - 60 * DAY;
-  for (let i = meals.length - 1; i >= 0 && meals[i].t > from; i--) { const m = meals[i]; if (m.wholeDay || !(m.title || m.note)) continue; const k = title(m).toLowerCase(), o = n.get(k); if (o) { o.n++; if (!o.m.photo && m.photo) o.m = m; } else n.set(k, { n: 1, m }); }
-  return [...n.values()].sort((a, b) => b.n - a.n).slice(0, 3).map((o) => o.m);
-};
-const copyMeal = async (src, day) => {
-  const m = { id: nextId(), t: 0, kind: '', note: src.note, photo: false, updated: Date.now() };
-  for (const k of ['title', 'nut', 'level', 'tags', 'comment', 'unsure']) if (src[k] !== undefined) m[k] = structuredClone(src[k]);
-  m.t = day === today() ? now() : day + (AT[src.kind] ?? 720) * MIN; m.kind = day === today() ? kindAt(m.t) : src.kind;
+/** Logger et tidligere måltid på nytt, på dagen som er valgt. */
+export const copyMeal = async (src, day) => {
+  const t = day === today() ? now() : day + (AT[src.kind] ?? 720) * MIN, m = repeat(src, nextId(), t, day === today() ? kindAt(t) : src.kind, Date.now());
   // Bildet følger med, så dagen ser riktig ut. Feiler det, er måltidet likevel lagret.
-  try { const f = src.photo && await getPhoto(src.id); if (f) { const b = await createImageBitmap(f); primeThumb(m.id, await savePhoto(m.id, b, b.width, b.height)); b.close(); m.photo = true; } } catch { /* uten bilde */ }
+  try { m.photo = src.photo && await copyPhoto(src.id, m.id); } catch (e) { console.warn(e); }
   added(m, `Lagret som ${m.kind.toLowerCase()}`);
+};
+/** Valgfri porsjon. Samme knapp en gang til fjerner valget. */
+export const portionRow = (m) => `<div class="por" role="group" aria-label="Porsjon">${PORTIONS.map(([v, n]) => `<button data-por="${v}" data-of="${m.id}" aria-pressed="${m.portion === v}">${n}</button>`).join('')}</div>`;
+export const choosePortion = (id, v) => {
+  const m = find(id); if (!m) return;
+  setPortion(m, m.portion === v ? undefined : v, Date.now()); keep([m]); refresh(); linger(5000);
+  $$(`[data-of="${id}"]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.por === m.portion));
 };
 
 export const openAdd = (day = today(), whole = false) => {
-  const T = today(), st = { d: day, whole, kind: day === T ? kindAt(now()) : 'Middag' }, same = usual();
+  const T = today(), st = { d: day, whole, kind: day === T ? kindAt(now()) : 'Middag' }, same = usual(meals, now(), 6);
   const ds = () => { const a = [[T, 'I dag'], [T - DAY, 'I går']]; if (!a.some((x) => x[0] === st.d)) a.push([st.d, `${dayName(st.d)} ${dateText(st.d)}`]); return a; };
   const e = sheet('add', C().dag[wd(day)], `<div class="row"><h1 class="d" style="--z:44">Hva spiste du?</h1><button class="lnk" data-act="shut">Lukk</button></div>${chips('whole', [['0', 'Ett måltid'], ['1', 'Hele dagen']], whole ? '1' : '0')}<textarea class="in" rows="3" maxlength="1500" aria-label="Hva spiste du?" style="margin-top:10px"></textarea><div id="ds"></div><div id="ks">${chips('kind', KINDS.map((k) => [k, k]), st.kind)}</div>
     ${same.length ? `<div class="same">${same.map((m) => `<button data-same="${m.id}"><i ${m.photo ? `data-ph="${m.id}"` : ''}></i>${esc(title(m))}</button>`).join('')}</div>` : ''}`, 'Lagre', () => {
@@ -49,23 +50,23 @@ export const openAdd = (day = today(), whole = false) => {
 
 const LV = ['Spis mindre av', 'Helt greit', 'Bra mat'];
 export const openMeal = (id) => {
-  const m = find(id); if (!m) return; const d = dayOf(m.t); let kind = m.kind, own = false, redo = false;
+  const m = find(id); if (!m) return; const d = dayOf(m.t); let kind = m.kind, own = false, redo = false, por = m.portion;
   const e = sheet('one', C().dag[wd(d)], `<div class="big">${m.photo ? '' : m.wholeDay ? 'Hele dagen, fra tekst' : 'Logget uten bilde'}</div><div class="row" style="align-items:flex-start"><h1 class="d" style="--z:38;overflow-wrap:anywhere">${esc(m.title || (m.wholeDay ? DAYS[wd(d)] : m.kind))}</h1><button class="lnk" data-act="shut">Lukk</button></div>
-    ${m.nut ? `<div class="tgl">${[[tn(Math.round(m.nut[0] / 10) * 10), 'ca. kcal'], [m.nut[1], 'g protein'], [m.nut[2], 'g fett'], [m.nut[3], 'g karbo']].map(([n, l]) => `<div><span class="d" style="--z:30">${n}</span><small>${l}</small></div>`).join('')}</div><p style="font-size:15px;margin-top:6px"><b>${LV[m.level] ?? ''}.</b> ${esc(m.comment ?? '')}${m.unsure ? ' Tallene går ikke helt opp, så ta dem med en klype salt.' : ''}</p>` : `<p>${m.exportId ? 'Sendt til Claude. Lim inn svaret under Uke.' : 'Kalorier og næring kommer når du sender til Claude.'}</p>`}
+    ${m.nut ? `<div class="tgl">${[[tn(Math.round(m.nut[0] / 10) * 10), 'ca. kcal'], [m.nut[1], 'g protein'], [m.nut[2], 'g fett'], [m.nut[3], 'g karbo']].map(([n, l]) => `<div><span class="d" style="--z:30">${n}</span><small>${l}</small></div>`).join('')}</div><p style="font-size:15px;margin-top:6px"><b>${LV[m.level] ?? ''}.</b> ${esc(m.comment ?? '')}${m.unsure ? ' Tallene går ikke helt opp, så ta dem med en klype salt.' : ''}${m.same ? ' <b>Gjenbrukt.</b>' : ''}</p>` : `<p>${m.exportId ? 'Sendt til Claude. Lim inn svaret under Uke.' : 'Kalorier og næring kommer når du sender til Claude.'}</p>`}
     <textarea class="in" rows="2" maxlength="1500" style="font-size:17px;margin-top:10px;min-height:${m.wholeDay ? 110 : 64}px" placeholder="Notat: saus, drikke, mengde" aria-label="Notat">${esc(m.note)}</textarea>
-    <div class="when" ${m.wholeDay ? 'style="grid-template-columns:1fr"' : ''}><input class="in" type="date" aria-label="Dato" value="${m.wholeDay ? isoDay(d) : toInput(m.t).slice(0, 10)}" max="${toInput(now()).slice(0, 10)}">${m.wholeDay ? '' : `<input class="in" type="time" aria-label="Klokkeslett" value="${hm(m.t)}">`}</div>${m.wholeDay ? '' : chips('kind', KINDS.map((k) => [k, k]), kind)}
+    <div class="when" ${m.wholeDay ? 'style="grid-template-columns:1fr"' : ''}><input class="in" type="date" aria-label="Dato" value="${m.wholeDay ? isoDay(d) : toInput(m.t).slice(0, 10)}" max="${toInput(now()).slice(0, 10)}">${m.wholeDay ? '' : `<input class="in" type="time" aria-label="Klokkeslett" value="${hm(m.t)}">`}</div>${m.wholeDay ? '' : chips('kind', KINDS.map((k) => [k, k]), kind)}${m.wholeDay ? '' : `<div class="row porl"><b>Porsjon</b>${chips('por', PORTIONS, por)}</div>`}
     <div class="row">${m.nut ? '<button class="lnk" data-act="redo" aria-pressed="false">Ny analyse</button>' : '<span></span>'}<button class="lnk" data-act="del">Slett måltidet</button></div>`, 'Lagre', () => {
     const t = at(), late = m.wholeDay ? dayOf(t) > today() : t > now();
     if (late || !Number.isFinite(t)) { say(`<span style="flex:1;padding:10px 0">${late ? 'Tidspunktet er fram i tid' : 'Velg dato og klokkeslett'}</span>`, 3000); return false; }
     if (toInput(t) !== toInput(m.t)) m.t = t;
-    m.kind = kind; m.note = $('.in', e).value.trim(); m.updated = Date.now(); if (redo) for (const k of ['nut', 'level', 'tags', 'comment', 'unsure', 'exportId', 'title']) delete m[k];
+    m.kind = kind; m.note = $('.in', e).value.trim(); m.updated = Date.now(); if (por !== m.portion) setPortion(m, por, Date.now()); if (redo) for (const k of ['nut', 'level', 'tags', 'comment', 'unsure', 'exportId', 'title']) delete m[k];
     add(m); keep([m]); refresh();
   });
   const at = () => { const [a, b] = $$('.when input', e).map((x) => x.value); return fromInput(`${a}T${b ?? '12:00'}`); };
   if (m.photo) void getPhoto(m.id).then((f) => { const b = $('.big', e); if (!f) { b.textContent = 'Bildet mangler på telefonen'; return; } const u = URL.createObjectURL(f); b.style.backgroundImage = `url(${u})`; setTimeout(() => URL.revokeObjectURL(u), 6e4); }, () => {});
   if (!m.wholeDay) $('[type=time]', e).onchange = () => { const t = at(); if (!own && t) pick('kind', kind = kindAt(t)); };
   e.addEventListener('click', (x) => {
-    const b = x.target.closest('[data-g]'); if (b) { own = true; kind = b.dataset.v; pick('kind', kind); }
+    const b = x.target.closest('[data-g]'); if (b?.dataset.g === 'por') { por = por === b.dataset.v ? undefined : b.dataset.v; pick('por', por); } else if (b) { own = true; kind = b.dataset.v; pick('kind', kind); }
     const r = x.target.closest('[data-act=redo]'); if (r) { redo = !redo; r.setAttribute('aria-pressed', redo); r.textContent = redo ? 'Tallene fjernes når du lagrer' : 'Ny analyse'; }
     if (x.target.closest('[data-act=del]')) { closeSheet(); remove(m); say(`<span style="flex:1">Slettet</span>${undoBtn}`); say.undo = () => { add(m); keep([m]); refresh(); hush(); }; }
   });

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AnswerError, applyAnswer, parseAnswer } from '../src/core/analysis';
+import { AnswerError, applyAnswer, mealFacts, parseAnswer } from '../src/core/analysis';
 import { PROGRAMS, consistent, logWeight, okWeeks, program, suggest, target, tooFast } from '../src/core/nutrition';
 import { freshState, upgrade } from '../src/core/state';
 import { DAY, HOUR, WEEK, dayOf, isoMonth, isoWeek, kindAt, monOf } from '../src/core/time';
 import type { Meal, Nut } from '../src/core/types';
+import { again, repeat, scale, setPortion, usual } from '../src/core/repeat';
+import { reusedIn } from '../src/core/pdf';
 import { byDay, gaps, streak, weekInfo } from '../src/core/week';
 
 const MON = Date.UTC(2027, 0, 11), base = { height: 182, age: 35, sex: 5, act: 1.6, preg: 0, weight: 85, goal: 78 } as const;
@@ -93,3 +95,41 @@ describe('svar fra Claude', () => {
 });
 
 it('eldre lagring får nye felter', () => { const s = upgrade({ weight: 91, checks: { candy: { 1: 1 } } as never }); expect([s.weight, s.camera, s.checks.candy[1], s.checks.can]).toEqual([91, 'live', 1, {}]); });
+
+describe('gjenbruk og porsjon', () => {
+  const at = (d: number, h: number) => MON + d * DAY + h * HOUR, oats = (d: number, x: Partial<Meal> = {}) => meal(at(d, 7), { title: 'Havregrøt', nut: [400, 15, 11, 60], level: 2, ...x });
+  it('foreslår det vanligste til denne tida, men ikke når måltidet er logget', () => {
+    const list = [oats(0), meal(at(0, 18), { title: 'Taco' }), oats(1, { photo: true }), meal(at(2, 7), { title: 'Egg' })];
+    expect(again(list, at(3, 8))?.title).toBe('Havregrøt'); expect(again(list, at(3, 8))?.photo).toBe(true); expect(again(list, at(3, 18))?.title).toBe('Taco');
+    expect(again([...list, meal(at(3, 7), { note: 'Brød' })], at(3, 8))).toBeUndefined(); expect(again(list, at(3, 12))).toBeUndefined(); expect(again([], at(3, 8))).toBeUndefined();
+  });
+  it('bare bilder uten navn og hele dager foreslås ikke', () => { expect(usual([meal(at(0, 7), { photo: true }), meal(at(0, 12), { note: 'Alt', wholeDay: true })], at(1, 7), 3)).toEqual([]); });
+  it('kopien har tall, peker på det første og deler ingenting med det', () => {
+    const a = oats(0, { tags: ['fullkorn'], exportId: 'E1' }), b = repeat(a, 'Mb', at(1, 7), 'Frokost', 9), c = repeat(b, 'Mc', at(2, 7), 'Frokost', 9);
+    expect(b).toMatchObject({ nut: [400, 15, 11, 60], same: a.id, photo: false }); expect(b.exportId).toBeUndefined(); expect(c.same).toBe(a.id);
+    b.tags!.push('x'); expect(a.tags).toEqual(['fullkorn']);
+  });
+  it('porsjonen regner om tallene og kan angres', () => {
+    const m = oats(0); setPortion(m, 'L', 2); expect(m.nut).toEqual([560, 21, 15, 84]); setPortion(m, undefined, 3); expect(m.nut![0]).toBe(400); expect(m.portion).toBeUndefined();
+    expect(scale([100, 10, 10, 10], 'L', 'L')).toEqual([100, 10, 10, 10]);
+  });
+  it('svaret passer porsjonen også når den er endret etter sending, og går til kopier som venter', () => {
+    const s = freshState(), a = meal(at(0, 7), { note: 'grøt', portion: 'L' }), b = meal(at(1, 7), { note: 'grøt', same: a.id }), known = meal(at(0, 12), { portion: 'S', sentAs: 'S' });
+    const it2 = (id: string) => ({ id, title: 'Havregrøt', kcal: 400, protein_g: 15, fat_g: 11, carbs_g: 60, rating: 'more', tags: [], comment: '' }), all = [a, known, b];
+    const ch = applyAnswer(s, all, parseAnswer(JSON.stringify({ version: 1, exportId: 'E1', meals: [it2(a.id), it2(known.id)], summary: '', nextStep: '' }), all), 5);
+    expect(a.nut![0]).toBe(560); expect(known.nut![0]).toBe(400); expect(b.nut![0]).toBe(400); expect(b.title).toBe('Havregrøt'); expect(ch).toHaveLength(3);
+  });
+  it('eksporten viser porsjon og gjenbruk, og lister bare gjenbrukte med tall i perioden', () => {
+    const a = oats(0), b = { ...repeat(a, 'Mb', at(1, 7), 'Frokost', 9), portion: 'L' as const }, w = meal(at(0, 12)), w2 = meal(at(2, 12)), late = repeat(a, 'Md', at(5, 7), 'Frokost', 9);
+    expect(mealFacts(b, a)).toBe(`Porsjon: stor. Samme som ${a.id} (11. januar)`); expect(mealFacts(w)).toBe(''); expect(reusedIn([w, w2], [a, w, b, w2, late]).map((m) => m.id)).toEqual(['Mb']);
+  });
+});
+
+describe('backup', () => {
+  it('tar med porsjon og gjenbruk, og leser gamle filer uten dem', async () => {
+    const { makeBackup, readBackup } = await import('../src/core/backup');
+    const old = meal(MON + 7 * HOUR, { title: 'Egg' }), m = { ...repeat(old, 'M900', MON + DAY + 7 * HOUR, 'Frokost', 9), portion: 'L' as const, sentAs: 'S' as const };
+    const f = await makeBackup(freshState(), [old, m], isoMonth(MON), 1), r = await readBackup([f], [], false);
+    expect(r.meals.find((x) => x.id === 'M900')).toEqual(m); expect(r.meals.find((x) => x.id === old.id)).toEqual(old); expect(r.state).toBeTruthy();
+  });
+});
