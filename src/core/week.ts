@@ -20,6 +20,9 @@ export const streak = (s: AppState, k: Rule, to: number): number => {
   return n;
 };
 
+/** Dagen er over, uten mat og ikke hoppet over. */
+export const isWorn = (s: AppState, meals: Map<number, Meal[]>, day: number, today: number): boolean => day < today && day >= s.firstUse && !s.skipped[day] && !meals.get(day)?.length;
+
 export interface DayInfo extends Sum { day: number; full: boolean }
 export interface WeekInfo {
   mon: number; days: DayInfo[]; full: DayInfo[]; avg: Nut; n: number; done: number; broken: number; answered: number; elapsed: number;
@@ -60,6 +63,6 @@ export const weekInfo = (s: AppState, meals: Map<number, Meal[]>, mon: number, t
 /** Dager uten mat de siste sju dagene, nyeste først. Dagen i dag maser vi ikke om. */
 export const gaps = (s: AppState, meals: Map<number, Meal[]>, today: number): number[] => {
   const r: number[] = [];
-  for (let d = today - DAY; d >= Math.max(today - 7 * DAY, s.firstUse); d -= DAY) if (!meals.get(d)?.length && !s.skipped[d]) r.push(d);
+  for (let d = today - DAY; d >= Math.max(today - 7 * DAY, s.firstUse); d -= DAY) if (isWorn(s, meals, d, today)) r.push(d);
   return r;
 };

@@ -4,9 +4,9 @@ window.orbTest = async (setMid) => {
   const ok = (name, v) => { if (!v) out.push(name); };
   const orbs = () => all('.view.orb:not(.leave)'), caps = () => all('#cap>div').length, base = () => document.querySelector('.view.uke:not(.orb):not(.leave)');
   const tap = (i, from = last('.view.uke:not(.leave)')) => { const e = from.querySelector(`.bars [data-sel="${i}"]`), b = e.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + 60; e.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x, clientY: y })); return [x, y]; };
-  const text = (v) => v.querySelector('.bars').parentElement.querySelector('.row b').textContent;
+  const text = (v) => v.querySelector('h1').textContent;
   const clipOf = (v) => getComputedStyle(v).clipPath.match(/[\d.]+/g)?.map(Number);
-  const clean = (name) => { ok(`${name}: rester`, !orbs().length && !caps()); ok(`${name}: snittet kan ikke trykkes`, !base().inert); ok(`${name}: ikke snittet`, text(base()) === 'Snitt per dag'); };
+  const clean = (name) => { ok(`${name}: rester`, !orbs().length && !caps()); ok(`${name}: snittet kan ikke trykkes`, !base().inert); ok(`${name}: ikke snittet`, text(base()).startsWith('Uke ')); };
   // Testdataene har «Mindre bevegelse» på. Den skal tone inn, uten sirkel.
   document.querySelector('[data-tab=dag]').click(); await nap(100); document.querySelector('[data-tab=uke]').click(); await nap(300);
   tap(2); ok('Mindre bevegelse skal ikke gi sirkel', getComputedStyle(orbs()[0]).clipPath === 'none'); await nap(300); ok('Mindre bevegelse åpner ikke', base().inert && !caps()); tap(2); await nap(300); clean('Mindre bevegelse');

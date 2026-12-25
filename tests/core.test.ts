@@ -4,6 +4,9 @@ import { PROGRAMS, consistent, logWeight, okWeeks, program, suggest, target, too
 import { freshState, upgrade } from '../src/core/state';
 import { DAY, HOUR, WEEK, dayOf, isoMonth, isoWeek, kindAt, monOf } from '../src/core/time';
 import type { Meal, Nut } from '../src/core/types';
+import { BADGES, badgeCounts, newBadges } from '../src/core/badges';
+import { family, foodColors, shares, stripe } from '../src/core/foodcolor';
+import { letterReady } from '../src/core/letter';
 import { duel } from '../src/core/duel';
 import { mosaic, spread } from '../src/core/mosaic';
 import { again, repeat, scale, setPortion, usual } from '../src/core/repeat';
@@ -161,4 +164,34 @@ describe('månedsplakat', () => {
     for (let k = 1; k <= 120; k++) { const c = mosaic(k, 1080, 1340); expect(c).toHaveLength(k); expect(c.reduce((a, r) => a + r.w * r.h, 0)).toBe(1080 * 1340); for (const r of c) expect(r.w / r.h).toBeGreaterThan(0.45); }
   });
   it('fordeler jevnt når det er mange', () => { const a = spread(Array.from({ length: 300 }, (_, i) => i), 120); expect(a).toHaveLength(120); expect(new Set(a).size).toBe(120); expect(a[0]).toBe(0); expect(spread([1, 2], 5)).toEqual([1, 2]); });
+});
+
+describe('fargen på maten', () => {
+  const px = (f: (x: number, y: number) => number[]) => { const a = new Uint8ClampedArray(1600 * 4); for (let i = 0; i < 1600; i++) a.set([...f(i % 40, Math.floor(i / 40)), 255], i * 4); return a; };
+  it('kjenner igjen vanlig mat', () => { expect(['#4f8a2f', '#c22a22', '#f0a81e', '#c9a77a', '#7a4a2a', '#3b3f8f'].map(family)).toEqual(['green', 'red', 'yellow', 'beige', 'beige', 'blue']); });
+  it('hvit tallerken teller ikke, og den vanligste fargen kommer først', () => {
+    const c = foodColors(px((x, y) => (y < 14 ? [250, 250, 250] : x < 25 ? [80, 140, 50] : [195, 40, 35])), 40); expect(c.map(family)).toEqual(['green', 'red']);
+    expect(foodColors(px(() => [250, 250, 250]), 40)).toEqual([]);
+  });
+  it('andelene blir hundre prosent, og måltider uten farger tåles', () => { const a = meal(MON, { colors: ['#4f8a2f', '#c22a22'] }), b = meal(MON, { colors: ['#4f8a2f'] }), c = meal(MON); expect(shares([a, b, c])).toMatchObject([{ id: 'green', pct: 80 }, { id: 'red', pct: 20 }]); expect(stripe([a, c, b])).toHaveLength(3); expect(shares([c])).toEqual([]); });
+});
+
+describe('merker og brev', () => {
+  const at = (d: number, x: Partial<Meal> = {}) => meal(MON + d * DAY + 18 * HOUR, x);
+  it('teller rekker, og et merke mistes ikke', () => {
+    const s = freshState(); s.rulesStart = MON; for (let i = 0; i < 7; i++) s.checks.can[MON + i * DAY] = 1; const T = MON + 7 * DAY; let c = badgeCounts(s, [], new Map(), T);
+    expect(c.can7).toBe(7); expect(newBadges(s, c).map((b) => b.id)).toEqual(['can7']); s.badges.can7 = T; expect(newBadges(s, c)).toEqual([]);
+    s.checks.can[MON + 3 * DAY] = -1; c = badgeCounts(s, [], new Map(), T); expect(c.can7).toBe(3); expect(s.badges.can7).toBe(T);
+  });
+  it('teller middager, dager og uker', () => {
+    const s = freshState(), list = [at(0, { title: 'Taco', tags: ['kjøtt'] }), at(1, { title: 'taco ' }), at(2, { title: 'Laks', tags: ['fisk', 'grønnsaker'], photo: true }), at(3, { title: 'Sei', tags: ['fisk'], photo: true, same: 'x' })]; for (const d of [0, 1, 3]) s.done[MON + d * DAY] = true;
+    s.weights = [0, 8, 14, 35].map((d) => ({ t: MON + d * DAY, kg: 80 })); const c = badgeCounts(s, list, byDay(list), MON + 20 * DAY);
+    expect(c).toMatchObject({ dinner10: 3, fish2: 2, green5: 1, photo50: 1, done7: 2, done30: 3, weigh4: 3 }); expect(BADGES.every((b) => b.id in c)).toBe(true);
+  });
+  it('brevet kommer etter tretti dager eller en tung uke, og bare én gang', () => {
+    const s = freshState(), w = (x: object) => ({ ...weekInfo(s, new Map(), MON, MON + WEEK), ...x }); expect(letterReady(s, w({}), MON)).toBe(''); s.letter = { text: 'Hei', at: MON, due: MON + 30 * DAY };
+    expect(letterReady(s, w({}), MON + 29 * DAY)).toBe(''); expect(letterReady(s, w({}), MON + 30 * DAY)).toBe('time'); expect(letterReady(s, w({ broken: 2 }), MON + WEEK)).toBe('hard'); expect(letterReady(s, w({ broken: 2, mon: MON - WEEK }), MON + DAY)).toBe('');
+    s.letter.read = MON; expect(letterReady(s, w({ broken: 2 }), MON + 40 * DAY)).toBe('');
+  });
+  it('gammel lagring får de nye feltene', () => { const { badges, letter, filmSeen, ...old } = freshState(); void badges; void letter; void filmSeen; expect(upgrade(old)).toMatchObject({ badges: {}, letter: null, filmSeen: 0 }); });
 });

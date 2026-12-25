@@ -33,6 +33,6 @@ export const again = (meals: Meal[], now: number): Meal | undefined => {
 /** Nytt måltid likt et tidligere. Tallene følger med når de finnes, og `same` peker alltid på det første. */
 export const repeat = (src: Meal, id: string, t: number, kind: Meal['kind'], at: number): Meal => {
   const m: Meal = { id, t, kind, note: src.note, photo: false, same: src.same ?? src.id, updated: at };
-  for (const k of ['title', 'nut', 'level', 'tags', 'comment', 'unsure', 'portion'] as const) if (src[k] !== undefined) Object.assign(m, { [k]: structuredClone(src[k]) });
+  for (const k of ['title', 'nut', 'level', 'tags', 'comment', 'unsure', 'portion', 'colors'] as const) if (src[k] !== undefined) Object.assign(m, { [k]: structuredClone(src[k]) });
   return m;
 };

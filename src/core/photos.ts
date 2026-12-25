@@ -1,5 +1,7 @@
 // Bildene ligger som egne filer i nettleserens private filområde (OPFS). IndexedDB unngås for bilder,
 // fordi en åpen WebKit-feil kan forveksle binærdata der (bugs.webkit.org 282093).
+import { foodColors } from './foodcolor';
+
 const LONG = 1600, THUMB = 400;
 const DIR = 'snapmat-bilder';
 
@@ -48,6 +50,15 @@ export const copyPhoto = async (from: string, to: string): Promise<boolean> => {
   if (!big || !small) return false;
   await putRaw(to, false, big); await putRaw(to, true, small);
   return true;
+};
+/** Hovedfargene i bildet, lest fra miniatyren. */
+export const readColors = async (id: string): Promise<string[]> => {
+  const f = (await getPhoto(id, true)) ?? (await getPhoto(id));
+  if (!f) return [];
+  const b = await createImageBitmap(f), n = 40, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })!, k = Math.min(b.width, b.height) * 0.72;
+  c.width = c.height = n;
+  x.drawImage(b, (b.width - k) / 2, (b.height - k) / 2, k, k, 0, 0, n, n); b.close();
+  return foodColors(x.getImageData(0, 0, n, n).data, n);
 };
 export const deletePhoto = async (id: string) => {
   const d = await dir();

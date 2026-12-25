@@ -29,6 +29,8 @@ export interface Meal {
   sentAs?: Portion;
   /** Gjenbrukt måltid: ID-en til det første. */
   same?: string;
+  /** Hovedfargene i bildet, den vanligste først. Tom når bildet ikke ga noen. */
+  colors?: string[];
   updated: number;
 }
 
@@ -77,4 +79,10 @@ export interface AppState {
   firstUse: number;
   /** Dagen varselet om tomme dager sist ble lukket. */
   gapHush: number;
+  /** Samlemerker og dagen de ble gitt. */
+  badges: Record<string, number>;
+  /** Brev til deg selv. Er aldri med i eksporten. */
+  letter: { text: string; at: number; due: number; read?: number } | null;
+  /** Mandagen i siste uke det er sagt fra om ukefilmen. */
+  filmSeen: number;
 }
