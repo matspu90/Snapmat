@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { preview } from 'vite';
-const [eng, w, h, fo, out] = process.argv.slice(2), srv = await preview({ preview: { port: 0 } }), url = srv.resolvedUrls.local[0], js = readFileSync('e2e/check.js', 'utf8') + ';' + readFileSync('e2e/pages.js', 'utf8').replace(/^const /gm, 'var '); if (out) mkdirSync(out, { recursive: true });
+const [eng, w, h, fo, out] = process.argv.slice(2), srv = await preview({ preview: { port: 0 } }), url = srv.resolvedUrls.local[0], js = readFileSync('e2e/check.js', 'utf8') + ';' + readFileSync('e2e/pages.js', 'utf8').replace(/^const /gm, 'var ') + ';' + readFileSync('e2e/orb.js', 'utf8'); if (out) mkdirSync(out, { recursive: true });
 let bad = 0, ev, shot, load, end;
 if (eng === 'chromium') {
   const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright'), b = await chromium.launch(), p = await b.newPage({ viewport: { width: +w, height: +h } }); p.on('pageerror', (e) => { bad++; console.log(e.stack); });
@@ -26,5 +26,6 @@ try {
     for (const [i, n] of names.entries()) { const e = await ev(`goPage(${i})`); bad += e.length; if (e.length) console.log(`${eng} ${w} skrift ${f} ${n}\n  ${e.slice(0, 5).join('\n  ')}`); if (out) await shot(`${out}/${f}-${String(i).padStart(2, '0')}-${n}.png`); }
   }
   const im = (await ev('!navigator.storage?.getDirectory')) ? ['hoppet over, nettleseren mangler OPFS', true, 2] : await ev('importTest()'); if (!im[1] || im[2] !== 2) bad++; console.log('bildeimport', JSON.stringify(im));
+  const orb = await load().then(() => new Promise((r) => setTimeout(r, 500))).then(() => ev(js + ';0')).then(() => ev('orbTest(true)')); bad += orb.length; console.log('kule i Uke', orb.length ? `\n  ${orb.join('\n  ')}` : 'ok'); if (out) await shot(`${out}/kule.png`);
 } catch (e) { bad++; console.log('STOPP', e.message.slice(0, 500)); }
 console.log(eng, w, fo, 'feil:', bad); await end(); await srv.close(); process.exit(bad ? 1 : 0);

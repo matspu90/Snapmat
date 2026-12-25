@@ -28,3 +28,9 @@ body{position:fixed;inset:0}
 .ch [aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff8}
 /* Uke, Mål og Innstillinger kan slutte med et svart felt, så menyen får en strek der */
 .dock.off~#toast{bottom:calc(var(--nav) + 8px)}nav:has(~.dock.off){box-shadow:0 -2px 0 color-mix(in srgb,var(--ink),#fff 32%)}
+
+/* Åpnet dag i Uke: kontrastfargene settes per felt, så streker og søyler følger tekstfargen. Matbildene er urørt. */
+.orb{background:var(--orb)}.orb .band{--ink:currentColor}
+.orb .bars i,.orb .bars em{animation:none}.orb .bars em{background:var(--bg)}
+.orb .glass{background:color-mix(in srgb,currentColor 16%,var(--bg))}
+#cap>div{position:absolute;inset:0}

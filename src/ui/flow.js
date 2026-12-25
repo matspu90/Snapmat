@@ -8,6 +8,7 @@ import { wipe } from '../core/db';
 import { wipePhotos } from '../core/photos';
 import { bodyBands, closeBar, progBands, sw } from './cards';
 import { gapDays, setWeight } from './sheets';
+import { showDay } from './orb';
 import { fail, home, keep, refresh, tab } from './main';
 
 /* ---------- Kropp og program. Endringer som lukkes uten «Bruk», angres. ---------- */
@@ -116,7 +117,7 @@ const check = (text) => {
 export const toggleAnswer = (id) => { if (off.has(id)) off.delete(id); else off.add(id); V.full.set(checkBands()); };
 export const useAnswer = () => {
   if (!answer) return; answer.items = answer.items.filter((i) => !off.has(i.id)); if (!answer.items.length) return closeFull(); const ids = new Set(answer.items.map((i) => i.id)), before = structuredClone(meals.filter((m) => ids.has(m.id))), an = A.analyses;
-  const changed = applyAnswer(A, meals, answer, now()); for (const m of changed) m.updated = Date.now(); keep(changed); answer = null; closeFull(); S.sel = -1; if (S.tab === 'uke') refresh(true); else tab('uke'); refresh();
+  const changed = applyAnswer(A, meals, answer, now()); for (const m of changed) m.updated = Date.now(); keep(changed); answer = null; closeFull(); showDay(-1); if (S.tab === 'uke') refresh(true); else tab('uke'); refresh();
   say(`<span style="flex:1">${changed.length} måltider har fått tall</span><button data-act="undo">Angre</button>`, 8000);
   say.undo = () => { A.analyses = an; for (const b of before) { const m = meals.find((x) => x.id === b.id); if (!m) continue; for (const k of Object.keys(m)) delete m[k]; Object.assign(m, b, { updated: Date.now() }); } keep(before.map((b) => meals.find((x) => x.id === b.id)).filter(Boolean)); refresh(true); hush(); };
 };

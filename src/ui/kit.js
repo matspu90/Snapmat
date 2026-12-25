@@ -83,7 +83,7 @@ export class Bends {
   }
   set(bands) { const keep = this.v.scrollTop;
     bands.forEach((b, i) => { if (b.btn) b.c = bands[i - 1].c; }); this.bands = bands; this.in.innerHTML = ''; this.svg = mkSvg(bands.length); this.in.append(this.svg); this.b = mkBends(bands.length); this.cx = 200;
-    this.el = bands.map((b, i) => { const e = document.createElement('div'); e.className = 'band fly'; e.style.cssText = `--i:${i};color:${b.c[1]}`; e.innerHTML = `<div class="${b.btn ? 'gob' : b.x || ''}">${b.h}</div>`; this.svg.children[i].setAttribute('fill', b.c[0]); this.in.append(e); return e; });
+    this.el = bands.map((b, i) => { const e = document.createElement('div'); e.className = 'band fly'; e.style.cssText = `--i:${i};--bg:${b.c[0]};color:${b.c[1]}`; e.innerHTML = `<div class="${b.btn ? 'gob' : b.x || ''}">${b.h}</div>`; this.svg.children[i].setAttribute('fill', b.c[0]); this.in.append(e); return e; });
     // flyrekkefølgen teller fra første felt, både i svg og html
     this.el.forEach((e, i) => { const k = [['-105%', '-60px', '-16deg'], ['108%', '90px', '19deg'], ['-108%', '240px', '22deg'], ['70%', '760px', '-24deg']][i % 4]; for (const t of [e, this.svg.children[i]]) { t.style.setProperty('--fx', k[0]); t.style.setProperty('--fy', k[1]); t.style.setProperty('--fr', k[2]); } });
     hydrate(this.in); this.size(); this.v.scrollTop = keep; this.sy = this.v.scrollTop; roll(this.in);
@@ -105,7 +105,8 @@ export class Bends {
   kick() { this.b.forEach((b, i) => { if (i) b.v = (i % 2 ? 1 : -1) * 420; }); wake(this); }
   leave() { active.delete(this); this.v.classList.remove('first'); void this.v.offsetWidth; this.v.classList.add('leave'); const v = this.v; setTimeout(() => v.remove(), calm() ? 0 : 520); }
 }
-export const V = { cur: null, full: null }; // vanlig del og fullskjerm over den
+export const V = { cur: null, full: null, orbs: [], face: null }; // vanlig del, fullskjerm over den, åpnede dager i Uke og den som fyller skjermen
+export const sizeViews = () => { V.cur?.size(); for (const o of V.orbs) o.b.size(); V.full?.size(); };
 export const show = (cls, bands) => { const o = V.cur; V.cur = new Bends(cls, bands); if (o) { o.v.style.zIndex = 2; o.v.classList.add('leave0'); o.v.style.pointerEvents = 'none'; setTimeout(() => o.v.remove(), calm() ? 0 : 700); } };
 export const openFull = (cls, bands) => { V.full?.leave(); V.full = new Bends(cls, bands, true); V.full.v.setAttribute('role', 'dialog'); };
 export const closeFull = () => { V.full?.leave(); V.full = null; };

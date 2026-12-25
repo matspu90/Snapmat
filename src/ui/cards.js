@@ -3,6 +3,7 @@ import { C, SYSTEMS, FONTS, app, black, chips, dm, esc, grade, kg, kg1, num, pal
 import { A, S, allDays, dayMeals, goal, goalOf, meals, mon, title, today } from './store';
 import { DAY, DAYS, WEEK, dateText, isoWeek, monOf } from '../core/time';
 import { ACTS, MIN_DAYS, PROGRAMS, SEX, ZONE_KCAL as ZK, ZONE_MACRO as ZM, okWeeks, program, suggest, sumNut, tooFast, weekly } from '../core/nutrition';
+import { flip, lift } from './night';
 import { RULES, RULE_KEYS, ruleState, streak, weekInfo } from '../core/week';
 
 const cmp = (a, b) => (!a || !b ? '' : a === b ? 'Som uka før' : a < b ? `Opp fra ${b}` : `Ned fra ${b}`);
@@ -23,10 +24,12 @@ const suggestion = (t) => {
   return fit ? `<h2 class="d" style="--z:36;margin:4px 0;overflow-wrap:anywhere">${esc(fit.title)}</h2><p>${fit.nut[1]} g protein og ca. ${tn(fit.nut[0])} kcal. Du har ca. ${tn(left[0])} kcal og ${Math.max(0, left[1])} g protein igjen.</p>`
     : `<p style="margin-top:4px">${left[0] <= 0 ? 'Dagens kalorier er brukt opp.' : 'Ingen av rettene dine passer i det som er igjen.'}</p>`;
 };
-export const ukeBands = () => {
-  const w = info(S.wk), pr = info(S.wk + 1), t = goal(), sel = S.sel < 0 ? null : w.days[S.sel], v = sel ? sel.v : w.avg.map((x, k) => (k ? x : Math.round(x / 10) * 10));
+/** Ukesnittet, eller én dag i kontrastfarger når `day` er 0 til 6. */
+export const ukeBands = (day = -1) => {
+  const n = (c) => (day < 0 ? c : flip(c, C().ink)), f = (c) => (day < 0 ? c : lift(c, C().ink));
+  const w = info(S.wk), pr = info(S.wk + 1), t = goal(), sel = day < 0 ? null : w.days[day], v = sel ? sel.v : w.avg.map((x, k) => (k ? x : Math.round(x / 10) * 10));
   const isToday = sel?.day === today(), thin = !sel && w.full.length < MIN_DAYS, waiting = w.days.reduce((a, d) => a + d.wait, 0), ref = t?.kcal ?? 2000, max = Math.max(ref * 1.35, ...w.days.map((d) => d.v[0]));
-  const what = sel ? `${DAYS[S.sel]}${isToday ? ' hittil' : ''}` : 'Snitt per dag', dk = t ? v[0] - t.kcal : 0, end = sel ? (isToday ? 'today' : 'day') : thin ? 'thin' : 'avg';
+  const what = sel ? `${DAYS[day]}${isToday ? ' hittil' : ''}` : 'Snitt per dag', dk = t ? v[0] - t.kcal : 0, end = sel ? (isToday ? 'today' : 'day') : thin ? 'thin' : 'avg';
   const kt = !v[0] ? 'Ingen tall ennå' : !t ? '' : isToday && dk < 0 ? `${tn(-dk)} igjen` : thin ? 'Foreløpig' : !sel && Math.abs(dk) <= t.kcal * ZK ? 'I sonen' : dk > 0 ? `${tn(dk)} over` : `${tn(-dk)} under`;
   const top = {}; for (const d of w.days) for (const m of dayMeals(d.day)) if (m.nut) { const o = (top[title(m)] ??= { n: 0, f: 0 }); o.n++; o.f += m.nut[2]; if (m.photo) o.id = m.id; }
   const F = Object.values(top).reduce((a, o) => a + o.f, 0), tl = F ? Object.entries(top).sort((a, b) => b[1].f - a[1].f).slice(0, 3) : [];
@@ -35,12 +38,12 @@ export const ukeBands = () => {
     w.mon + 6 * DAY < A.rulesStart ? `Fra ${dateText(A.rulesStart)}` : !w.grades[1] ? `${w.answered} av ${MIN_DAYS} dager svart` : w.broken ? `${plural(w.broken, 'dag', 'dager')} med glipp` : 'Ingen glipp',
     w.grades[2] ? (pizza ? `Frossenpizza ${plural(pizza, 'gang', 'ganger')}` : 'Fra råvarene i maten') : `${w.full.length} av ${MIN_DAYS} dager med tall`];
   const an = A.analyses.findLast((a) => a.ids.some((id) => w.days.some((d) => dayMeals(d.day).some((m) => m.id === id)))), next = A.analyses.at(-1)?.nextStep, sug = !S.wk && t ? suggestion(t) : null;
-  return [
+  const bands = [
     { c: paper(), h: `<div class="row"><b>${dm(w.mon)} – ${dm(w.mon + 6 * DAY)}${S.wk > 1 ? '<br><button class="lnk" data-act="now" style="min-height:30px">Til denne uka</button>' : ''}</b><div class="seg"><button data-act="older" aria-label="Uka før" ${S.wk >= firstBack() ? 'disabled' : ''}>‹</button><button data-act="newer" aria-label="Uka etter" ${S.wk ? '' : 'disabled'}>›</button></div></div><div class="row"><h1 class="d" style="--z:78;white-space:nowrap">Uke ${isoWeek(w.mon)}</h1><b style="text-align:right;line-height:1.1"><span class="d" style="--z:34">${num(w.n)}</span><br>${w.n === 1 ? 'måltid' : 'måltider'}</b></div>` },
     ...(waiting ? [{ c: black(), h: `<button class="row" style="width:100%;text-align:left" data-act="analyse"><span><b style="font-size:19px">Send til Claude</b><br><small>${plural(waiting, 'måltid', 'måltider')} venter på tall</small></span><b style="font-size:26px">›</b></button>` }] : []),
-    { c: pal('uke', 0), h: `<div class="row"><b>${what}</b>${sel ? '<button class="lnk" data-sel="-1">Vis snitt</button>' : '<small>Trykk på en dag</small>'}</div><div class="row" style="align-items:flex-end"><span class="d" style="--z:84;line-height:1">${v[0] ? num(tn(v[0])) : '–'}</span><span style="text-align:right;font-weight:800;line-height:1.2">${t ? `kcal av ${tn(t.kcal)}` : 'kcal'}<br>${kt}</span></div>
-      <div class="bars ${t ? '' : 'nogoal'}" style="--g:${ref * (1 + ZK) / max * 100}%;--z0:${ref * (1 - ZK) / max * 100}%"><u></u>${w.days.map((d, i) => { const lim = t ? ref * (1 + ZK) : Infinity, o = d.v[0] - lim; return `<button data-sel="${i}" aria-pressed="${S.sel === i}" aria-label="${DAYS[i]}: ${d.v[0] ? tn(d.v[0]) + ' kcal' : 'ingen tall'}"><span class="b"><i style="--h:${Math.min(d.v[0], lim) / max * 100}%"></i>${o > 0 ? `<em style="--h:${o / max * 100}%"></em>` : ''}</span>${DAYS[i].slice(0, 3)}</button>`; }).join('')}</div>` },
-    t ? { c: ['#ffffff', C().ink], h: `<div class="macs">${macro('Protein', v[1], t.pro, pal('dag', 1), true, end)}${macro('Fett', v[2], t.fett, pal('dag', 3), false, end)}${macro('Karbo', v[3], t.karbo, pal('maal', 1), false, end)}</div><small style="display:block;margin-top:10px">Tall fra bilder er omtrentlige. Målet er sonen mellom strekene, og svart er over.${sel ? (sel.wait ? ` ${plural(sel.wait, 'måltid', 'måltider')} mangler tall.` : '') : ` Snittet er fra ${plural(w.full.length, 'ferdig dag', 'ferdige dager')}${thin ? `, og det trengs ${MIN_DAYS}` : ''}.${w.fromText ? ` ${plural(w.fromText, 'dag', 'dager')} er anslått fra tekst.` : ''}`}</small>` }
+    { c: pal('uke', 0), h: `<div class="row" style="min-height:44px"><b>${what}</b>${sel ? '<button class="lnk" data-sel="-1">Vis snitt</button>' : '<small>Trykk på en dag</small>'}</div><div class="row" style="align-items:flex-end"><span class="d" style="--z:84;line-height:1">${v[0] ? num(tn(v[0])) : '–'}</span><span style="text-align:right;font-weight:800;line-height:1.2">${t ? `kcal av ${tn(t.kcal)}` : 'kcal'}<br>${kt}</span></div>
+      <div class="bars ${t ? '' : 'nogoal'}" style="--g:${ref * (1 + ZK) / max * 100}%;--z0:${ref * (1 - ZK) / max * 100}%"><u></u>${w.days.map((d, i) => { const lim = t ? ref * (1 + ZK) : Infinity, o = d.v[0] - lim; return `<button data-sel="${i}" aria-pressed="${day === i}" aria-label="${DAYS[i]}: ${d.v[0] ? tn(d.v[0]) + ' kcal' : 'ingen tall'}"><span class="b"><i style="--h:${Math.min(d.v[0], lim) / max * 100}%"></i>${o > 0 ? `<em style="--h:${o / max * 100}%"></em>` : ''}</span>${DAYS[i].slice(0, 3)}</button>`; }).join('')}</div>` },
+    t ? { c: ['#ffffff', C().ink], h: `<div class="macs">${macro('Protein', v[1], t.pro, f(pal('dag', 1)), true, end)}${macro('Fett', v[2], t.fett, f(pal('dag', 3)), false, end)}${macro('Karbo', v[3], t.karbo, f(pal('maal', 1)), false, end)}</div><small style="display:block;margin-top:10px">Tall fra bilder er omtrentlige. Målet er sonen mellom strekene, og ${sel ? 'hvitt' : 'svart'} er over.${sel ? (sel.wait ? ` ${plural(sel.wait, 'måltid', 'måltider')} mangler tall.` : '') : ` Snittet er fra ${plural(w.full.length, 'ferdig dag', 'ferdige dager')}${thin ? `, og det trengs ${MIN_DAYS}` : ''}.${w.fromText ? ` ${plural(w.fromText, 'dag', 'dager')} er anslått fra tekst.` : ''}`}</small>` }
       : { c: ['#ffffff', C().ink], h: `<div class="row"><p><b>Ingen mål ennå</b><br>Vekt, høyde og program gir tall for kalorier, protein, fett og karbo.</p><button class="lnk" data-act="bodyp">Sett mål</button></div>` },
     { c: pal('uke', 3), h: `<div class="gr3">${['Logging', 'Regler', 'Kosthold'].map((n, i) => `<div><b>${n}</b><span class="d" style="--z:104;line-height:1">${w.grades[i] ? grade(w.grades[i]) : '–'}</span><small>${gt[i]}${cmp(w.grades[i], pr.grades[i]) ? `<br><b>${cmp(w.grades[i], pr.grades[i])}</b>` : ''}</small></div>`).join('')}</div>` },
     ...(wkg ? [{ c: pal('maal', 0), h: `<div class="row"><span><b>Snittvekt</b><br><small>${wkg.txt}</small></span><span><span class="d" style="--z:44">${num(kg1(wkg.kg))}</span> <b>kg</b></span></div>` }] : []),
@@ -48,6 +51,7 @@ export const ukeBands = () => {
     ...(sug ? [{ c: pal('uke', 1), h: `<b>Passer resten av dagen</b>${sug}` }] : []),
     ...(an?.summary ? [{ c: paper(), h: `<div class="row"><b>Claude om maten</b><button class="lnk" data-copy="${esc(an.exportId)}">Kopier</button></div><p class="sel">${esc(an.summary)}</p>` }] : []),
     { c: black(), h: `<b>${next ? 'Neste uke' : 'Analyse'}</b><p style="font-size:20px;font-weight:800;line-height:1.2;margin:2px 0 8px">${next ? esc(next) : 'Send måltidene til Claude, så kommer kalorier, næring og råd her.'}</p><button class="lnk" data-act="analyse">Send til Claude eller lim inn svar</button><div style="height:calc(var(--bot) - 6px)"></div>` }];
+  return bands.map((b) => ({ ...b, c: n(b.c) }));
 };
 
 /* ---------- Vekt ---------- */

@@ -1,5 +1,5 @@
 // Navigasjon, bilder og oppstart. Resten av skjermene ligger i egne moduler.
-import { $, $$, C, F, FONTS, V, app, calm, clamp, closeFull, closeSheet, dm, dock, fitD, hist, hush, ic, kg, kg1, num, openFull, pal, pick, say, setNum, sheet, show, toast, wake, week } from './kit';
+import { $, $$, C, F, FONTS, V, app, calm, clamp, closeFull, closeSheet, dm, dock, fitD, hist, hush, ic, kg, kg1, num, openFull, pal, pick, say, setNum, sheet, show, sizeViews, toast, wake, week } from './kit';
 import { A, S, add, boot, drop, find, meals, mon, nextId, now, save, today } from './store';
 import { DAY, dateText, kindAt, wd } from '../core/time';
 import { streak } from '../core/week';
@@ -11,6 +11,7 @@ import { askGap, gapDays as gapList, openAdd, openGaps, openMeal, openRuleStart,
 import * as flow from './flow';
 import { openCamera } from './camera';
 import { fillScreen, tint } from './full';
+import { dropDays, redrawDays, showDay } from './orb';
 
 const note = (t, ms = 3000, up = false) => say(`<span style="flex:1;padding:10px 0">${t}</span>`, ms, up);
 const undoBtn = '<button data-act="undo">Angre</button>';
@@ -21,7 +22,7 @@ export const fail = (e) => {
   console.error(e); const full = e?.name === 'QuotaExceededError';
   say(`<span style="flex:1;padding:10px 0"><b>${full ? 'Telefonen er full.' : 'Endringen ble ikke lagret.'}</b><br>${full ? 'Frigjør plass, og prøv igjen.' : 'Prøv igjen, eller lukk og åpne appen.'}</span><button data-act="resave">Prøv igjen</button>`, 864e5);
 };
-export const refresh = (kick) => { W.fill(); H.refresh(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); if (kick) V.cur.kick(); } mark(); };
+export const refresh = (kick) => { W.fill(); H.refresh(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); redrawDays(); if (kick) V.cur.kick(); } mark(); };
 export const home = (bounce) => { tab('dag'); W.goDay(today()); if (bounce && !calm()) W.b.forEach((b) => { b.v = 500; }); wake(W); };
 /** Viser måltidet i uka hvis det er fra denne uka. */
 export const see = (m) => { const d = Math.floor((m.t - 4 * 36e5) / DAY) * DAY; if (d < mon()) return; tab('dag', true); W.goDay(d); const t = $(`.day [data-meal="${m.id}"]`); if (t) t.parentElement.scrollLeft = t.offsetLeft - t.parentElement.clientWidth + t.offsetWidth + 18; };
@@ -93,16 +94,17 @@ const TABS = [['dag', 'I dag'], ['uke', 'Uke'], ['hist', 'Historikk'], ['maal', 
 $('#nav').innerHTML = TABS.map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join('') + '<u></u>';
 const mark = () => { const b = $(`[data-tab=${S.tab === 'inn' ? 'maal' : S.tab}]`); $$('[data-tab]').forEach((x) => x.setAttribute('aria-current', x === b)); $('nav u').style.transform = `translateX(${b.offsetLeft + 9}px) scaleX(${b.offsetWidth - 18})`; };
 export const tab = (t, stay) => {
-  queueMicrotask(tint);
+  queueMicrotask(() => tint());
   if (t === S.tab) { if (stay) return; if (t === 'dag') W.goDay(today()); if (t === 'hist') H.end(); return; }
+  if (S.tab === 'uke') dropDays();
   const from = S.tab; S.tab = t; mark(); hush(); dock.classList.toggle('low', t === 'hist'); dock.classList.toggle('off', !['dag', 'hist'].includes(t)); fit();
   clearTimeout(tab.t); if (t === 'hist') { W.k.to = 1; wake(W); V.cur?.leave(); V.cur = null; const go = () => { H.open(); week.style.visibility = 'hidden'; }; if (calm()) go(); else tab.t = setTimeout(go, 330); }
   else { week.style.visibility = ''; hist.hidden = true; if (from === 'hist') { W.k.to = 0; wake(W); } }
-  if (t === 'dag') { V.cur?.leave(); V.cur = null; } if (t === 'uke') { S.wk = 0; S.sel = -1; show('uke', ukeBands()); } if (t === 'maal') show('maal', maalBands());
+  if (t === 'dag') { V.cur?.leave(); V.cur = null; } if (t === 'uke') { S.wk = 0; show('uke', ukeBands()); } if (t === 'maal') show('maal', maalBands());
   if (t === 'inn') { show('inn', innBands()); const c = V.cur; Promise.all(FONTS.map((f) => document.fonts.load(`900 34px ${f.f}`))).then(() => requestAnimationFrame(() => c.size())); void usage(); }
 };
 const reUke = (kick) => { V.cur.set(ukeBands()); if (kick) V.cur.kick(); };
-const wkGo = (n) => { S.wk = clamp(n, 0, firstBack()); S.sel = -1; reUke(true); };
+const wkGo = (n) => { S.wk = clamp(n, 0, firstBack()); reUke(true); showDay(-1); };
 const usage = async () => { await flow.countStale(); const e = await navigator.storage?.estimate?.().catch(() => null); if (e?.usage) S.store = `Bruker ${Math.max(1, Math.round(e.usage / 1e6))} MB.`; if (S.tab === 'inn') V.cur.set(innBands()); };
 const ACT = {
   older: () => wkGo(S.wk + 1), newer: () => wkGo(S.wk - 1), now: () => wkGo(0),
@@ -122,7 +124,11 @@ app.addEventListener('click', (e) => {
   if (v = q('tab')) return tab(v); if (v = q('meal')) return openMeal(v); if (v = q('fill')) return openAdd(+v, +v < today()); if (v = q('skip')) return skipGap(+v);
   if (v = q('fin')) { if (A.done[v]) delete A.done[v]; else A.done[v] = true; keep(); W.last = null; refresh(); return note(A.done[v] ? 'Dagen er ferdig og teller i snittet' : 'Dagen er åpen igjen', 2500, true); }
   if (v = q('quick')) return quick(v, +q('day'));
-  if ((v = q('sel')) !== undefined) { S.sel = +v === S.sel ? -1 : +v; return reUke(); }
+  if ((v = q('sel')) !== undefined) {
+    // Tastatur og hjelpemidler gir ikke noe punkt, så da brukes søylen.
+    const b = e.target.closest('[data-sel]').getBoundingClientRect(), tap = e.detail > 0;
+    return showDay(+v === S.sel ? -1 : +v, tap ? e.clientX : b.left + b.width / 2, tap ? e.clientY : b.top + b.height / 2);
+  }
   if (v = q('span')) { S.span = +v; return V.cur.set(maalBands()); }
   if (v = q('font')) { const at = () => $(`[data-font="${v}"]`).getBoundingClientRect().top, y = at(); A.font = +v; keep(); document.fonts.load(`900 40px ${FONTS[v].f}`).then(() => { paint(); V.cur.v.scrollTop += at() - y; }); return; }
   if (v = q('sys')) { A.sys = +v; keep(); paint(); return V.cur?.kick(); }
@@ -156,13 +162,13 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('.cam
 /* ---------- Farger, font og størrelse ---------- */
 const paint = () => {
   const c = C(); app.className = `app ${F().id} ${calm() ? 'calm' : ''} ${W.z < 88 ? 'short' : ''} ${W.op < 236 ? 'tiny' : ''}`; for (const e of [app, document.body]) { e.style.setProperty('--ink', c.ink); e.style.setProperty('--paper', c.paper); } document.documentElement.style.setProperty('--ink', c.ink); tint(); W.fsz = 0; W.ot = [];
-  if (W.el) W.fill(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) V.cur.set(re()); if (!hist.hidden) { H.size(); H.lay(); H.draw(); }
-  document.fonts.load(`900 40px ${F().f}`).then(() => { W.fsz = 0; W.size(); fitD(dock); V.cur?.size(); mark(); });
+  if (W.el) W.fill(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); redrawDays(); } if (!hist.hidden) { H.size(); H.lay(); H.draw(); }
+  document.fonts.load(`900 40px ${F().f}`).then(() => { W.fsz = 0; W.size(); fitD(dock); sizeViews(); mark(); });
 };
 const fit = () => {
   // Tastaturet skal ikke krympe uka bak et ark.
   if (document.activeElement?.matches('input,textarea') && innerWidth === fit.w) return; fit.w = innerWidth;
-  const d = clamp(app.clientHeight * .205, 132, 182); W.dh = d; H.dh = 88; app.style.setProperty('--dh', (S.tab === 'hist' ? 88 : d) + 'px'); W.size(); if (!hist.hidden) H.size(); V.cur?.size(); V.full?.size(); mark();
+  const d = clamp(app.clientHeight * .205, 132, 182); W.dh = d; H.dh = 88; app.style.setProperty('--dh', (S.tab === 'hist' ? 88 : d) + 'px'); W.size(); if (!hist.hidden) H.size(); sizeViews(); mark();
 };
 
 /* ---------- Oppstart ---------- */
@@ -181,7 +187,7 @@ const start = async () => {
   }
   day = today(); W.p.x = W.p.to = W.open = wd(day); H.build(); W.build(); paint(); fit();
   new ResizeObserver(fit).observe(app); document.addEventListener('visibilitychange', wakeUp); setInterval(() => { if (!document.hidden && day !== today()) wakeUp(); }, 3e4);
-  document.fonts.addEventListener('loadingdone', () => { W.fsz = 0; W.ot = []; W.size(); fitD(dock); V.cur?.size(); V.full?.size(); $$('.sheet').forEach(fitD); });
+  document.fonts.addEventListener('loadingdone', () => { W.fsz = 0; W.ot = []; W.size(); fitD(dock); sizeViews(); $$('.sheet').forEach(fitD); });
   if (!A.booted) { if (ios && !standalone && !meals.length) flow.openInstall(); else flow.openBoot(); }
   else if (A.autoCam && A.camera === 'live') camera();
   else { if (!calm()) { W.b.forEach((b, i) => { b.v = 300 + i * 90; }); wake(W); } setTimeout(askGap, 1500); }
