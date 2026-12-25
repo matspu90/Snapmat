@@ -160,14 +160,15 @@ const paint = () => {
 const fit = () => {
   // Tastaturet skal ikke krympe uka bak et ark.
   if (document.activeElement?.matches('input,textarea') && innerWidth === fit.w) return; fit.w = innerWidth;
-  const d = clamp(app.clientHeight * .235, 146, 206); W.dh = d; H.dh = 88; app.style.setProperty('--dh', (S.tab === 'hist' ? 88 : d) + 'px'); W.size(); if (!hist.hidden) H.size(); V.cur?.size(); V.full?.size(); mark();
+  const d = clamp(app.clientHeight * .205, 132, 182); W.dh = d; H.dh = 88; app.style.setProperty('--dh', (S.tab === 'hist' ? 88 : d) + 'px'); W.size(); if (!hist.hidden) H.size(); V.cur?.size(); V.full?.size(); mark();
 };
 
 /* ---------- Oppstart ---------- */
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches, ios = /iPhone|iPad/.test(navigator.userAgent);
 let day = today(), hidden = 0;
 const wakeUp = () => {
-  if (document.hidden) { hidden = Date.now(); return; }
+  // En ny versjon tas i bruk mens appen ligger i bakgrunnen og ingenting er halvferdig.
+  if (document.hidden) { hidden = Date.now(); if (S.waiting && !$('.sheet,.view.full,.camera,#toast input')) { S.reload = true; S.waiting.postMessage('oppdater'); } return; }
   if (day !== today()) { day = today(); refresh(); if (S.tab === 'dag') W.goDay(day); }
   if (hidden && Date.now() - hidden > 6e5) { if (A.booted && A.autoCam && A.camera === 'live' && !$('.sheet,.view.full,.camera')) camera(); else setTimeout(askGap, 1200); void S.reg?.update().catch(() => {}); }
 };
