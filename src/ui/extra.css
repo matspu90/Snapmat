@@ -1,0 +1,91 @@
+/* Det som er nytt i appen, utover designet i app.css */
+/* Fullskjerm. iOS 26 og 27 gjør siden like mye for kort som statuslinja er høy (WebKit 301108), og under menyen
+   vises bakgrunnen til html. Den er derfor svart som menyen. full.js prøver også å få ut hele høyden. */
+html{background:var(--ink,#1b0d0b)}
+body{position:fixed;inset:0}
+.app{position:fixed;color-scheme:light}
+.tall,.tall body{overflow:visible;height:auto}
+.tall{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+.tall body{position:static}
+.short .app{--nb:0px}
+/* Feltet bak klokka: ett fast, ensfarget felt i full bredde, for iOS leser fargen til statuslinja fra et slikt. */
+#cap{position:fixed;left:0;right:0;top:0;height:max(4px,env(safe-area-inset-top));z-index:30;background-color:#4e203c;transition:background-color .3s}
+.camera{position:absolute;inset:0;z-index:16;background:#000;color:#fff}
+.camera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.camera .shut{position:absolute;left:10px;top:calc(var(--top) + 6px);min-height:48px;padding:0 18px;border-radius:18px;background:#000b;color:#fff;font-weight:800}
+.camera .shoot{position:absolute;right:0;bottom:0;width:65.5%;height:max(146px,23.5%);background:#fff;color:#000;border-radius:var(--r) 0 0 0;display:grid;place-items:center;padding-bottom:var(--bot)}
+.camera .shoot:active{opacity:.75}.camera .shoot svg{width:76px;height:76px;stroke-width:1.5}.camera .shoot:disabled{opacity:.4}
+.camera .wait{position:absolute;left:18px;right:18px;top:38%;font-size:19px;text-align:center}.camera .wait.bad{display:flex;flex-direction:column;gap:12px;align-items:stretch;top:24%}
+.camera .bad button{min-height:60px;border-radius:22px;background:#fff;color:#000;font-weight:800;font-size:18px}.camera .bad .again{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.gone{position:relative}.gone::before{content:"Bilde mangler";position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink);text-align:center}
+.date{position:relative;min-height:46px;padding:0 14px;border-radius:17px;background:#fff;color:var(--ink);font-weight:800;font-size:15.5px;display:inline-flex;align-items:center}
+.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0}.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}.date:focus-within{outline:3px solid currentColor}
+.sel{user-select:text;-webkit-user-select:text}.nogoal u{display:none}
+.big{flex:none;margin-top:-8px}
+.seg button:disabled{opacity:.35}
+@media(min-width:600px){.app{left:50%;right:auto;width:440px;margin-left:-220px}}
+.same button:not(:has([data-ph])){background:#fff;color:var(--ink);padding:10px;min-height:64px;align-self:start}.same i:not([data-ph]){display:none}
+.ch [aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff8}
+/* Uke, Mål og Innstillinger kan slutte med et svart felt, så menyen får en strek der */
+.dock.off~#toast{bottom:calc(var(--nav) + 8px)}nav:has(~.dock.off){box-shadow:0 -2px 0 color-mix(in srgb,var(--ink),#fff 32%)}
+
+/* Åpnet dag i Uke: kontrastfargene settes per felt, så streker og søyler følger tekstfargen. Matbildene er urørt. */
+.orb{background:var(--orb)}.orb .band{--ink:currentColor}
+.orb .bars i,.orb .bars em{animation:none}.orb .bars em{background:var(--bg)}
+.orb .glass{background:color-mix(in srgb,currentColor 16%,var(--bg))}
+#cap>div{position:absolute;inset:0}
+
+/* Samme som sist: egen ramme, så forslaget ikke ser ut som noe som alt er logget. */
+.again{flex:0 0 108px}.again .pic{box-shadow:inset 0 0 0 3px var(--ink)}.again .pic[style*=blob]{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 200px #fff6}.again .pic time{background:var(--ink)}
+/* Porsjon under meldingen og i måltidet */
+#toast>div:has(.por){flex-wrap:wrap;padding-bottom:8px}.por{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-left:-10px;width:calc(100% + 10px)}
+#toast .por button{min-height:44px;padding:0 6px;background:color-mix(in srgb,var(--ink) 10%,#fff);color:var(--ink)}#toast .por [aria-pressed=true]{background:var(--ink);color:#fff}
+.porl{justify-content:flex-start;margin-top:8px}.porl .ch{margin-top:0}
+
+/* Ukens duell */
+.duel{position:relative;display:grid;grid-template-columns:var(--w) 1fr;gap:4px;height:58px;margin-top:22px;animation:push 1.1s var(--spring) backwards;animation-delay:calc(var(--i)*140ms + 150ms)}
+.duel span{--z:36;display:flex;align-items:center;padding:0 12px;min-width:0}.duel span:first-child{background:currentColor;-webkit-text-fill-color:var(--bg)}.duel span:last-child{justify-content:flex-end;box-shadow:inset 0 0 0 3px currentColor}
+.duel em{position:absolute;left:0;top:-19px;font-style:normal;font-weight:800;font-size:14px;line-height:1.2}
+@keyframes push{0%{grid-template-columns:50% 1fr}25%{grid-template-columns:44% 1fr}45%{grid-template-columns:56% 1fr}}
+/* Månedsplakat */
+.hist .head .row{gap:8px}.hist .mon{flex:1;min-width:0}
+.poster{height:min(56vh,calc(100vh - 330px - var(--top)));aspect-ratio:9/16;max-width:100%;margin:0 auto;background:center/contain no-repeat;display:grid;place-items:center;text-align:center;font-weight:800}
+.poster.in1{animation:slam .6s var(--spring) backwards}@keyframes slam{from{transform:scale(.6) rotate(-9deg);opacity:0}}
+
+/* Pynt over alt annet, se fx.js */
+.fx{position:absolute;pointer-events:none;z-index:20}
+.letter{inset:0;display:grid;place-items:center;perspective:900px}.letter>div{position:relative;width:54%;aspect-ratio:3/4}
+.letter i{position:absolute;left:0;right:0;height:calc(100%/7 + .5px);border:solid #fff;border-width:0 8px}.letter i:first-child{border-top-width:8px}.letter i:last-child{border-bottom-width:8px}.letter>div{filter:drop-shadow(0 10px 0 #0003)}.letter i:nth-child(2){top:calc(100%/7*1)}.letter i:nth-child(3){top:calc(100%/7*2)}.letter i:nth-child(4){top:calc(100%/7*3)}.letter i:nth-child(5){top:calc(100%/7*4)}.letter i:nth-child(6){top:calc(100%/7*5)}.letter i:nth-child(7){top:calc(100%/7*6)}
+.slip{width:52px;height:64px;background:#fff;box-shadow:0 0 0 3px var(--ink);padding:14px 9px 0;display:grid;gap:8px;align-content:start}.slip i{height:4px;background:var(--ink)}.slip i:last-child{width:60%}
+#toast>div:has(.streak){flex-wrap:wrap;padding-bottom:10px;row-gap:0}.streak{flex:0 0 100%;display:flex;gap:3px;height:12px;margin-left:-6px;width:calc(100% + 2px);flex-basis:calc(100% + 2px)}
+.streak i{flex:1;max-width:34px;background:var(--ink)}.streak i:last-child{animation:streak .5s var(--spring) .3s backwards}@keyframes streak{from{flex:0;transform:scaleY(2.2)}}
+.await .gr3 .d{opacity:0}.drop .gr3 .d{animation:thud .52s backwards}.drop .gr3>div:nth-child(2) .d{animation-delay:.17s}.drop .gr3>div:nth-child(3) .d{animation-delay:.34s}
+@keyframes thud{0%{transform:translateY(-260px) rotate(-24deg);opacity:0;animation-timing-function:cubic-bezier(.5,0,.9,.6)}62%{transform:translateY(0) scaleY(.72);opacity:1}80%{transform:translateY(-12px) scaleY(1.06)}100%{transform:none}}
+.count i,.count em{animation:none!important}.count button:not(.up) .b>*{height:0}.count .b>*{transition:height .3s var(--spring)}
+.fast .reel>i{transition-duration:.15s!important;transition-delay:0s!important}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+/* Matfarger */
+.sepd u{position:absolute;right:62px;bottom:6px;height:12px;left:calc(var(--gut) + 262px);display:flex;text-decoration:none}.sepd u i,.hues u i{flex:1}
+.hues{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.hues span{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:14px}.hues u{width:100%;height:92px;display:flex;flex-direction:column;text-decoration:none}.hues u:empty,.mhue u:empty{box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 22%,#0000)}
+.mhue{display:flex;flex-direction:column;gap:2px;height:100%}.mhue>div{flex:1 0 11px;display:grid;grid-template-columns:28px 1fr;align-items:center;font-size:12px;line-height:1;font-weight:800}.mhue u{height:100%;display:flex;text-decoration:none;animation:wide1 .5s calc(var(--i)*14ms) var(--out) backwards}.mhue i{flex:1}@keyframes wide1{from{transform:scaleX(0);transform-origin:0 0}}
+.shr{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:center;font-weight:800;margin-top:6px}.shr u{display:block;height:12px;background:currentColor;width:var(--h)}
+
+/* Runde kort: bildet fyller kortet, og navnet står på kortet */
+.nochk .tile{flex-basis:140px;max-width:280px}.round .tile{flex-basis:150px;max-width:300px;background:#fff;color:var(--ink);border-radius:26px;overflow:hidden}.round .tile span{padding:7px 14px 10px}.round .pic time{left:8px;bottom:8px;border-radius:10px;padding:5px 8px 6px}.round .again{flex-basis:118px}.round .pic em{margin-bottom:30px}
+.round .ph3{gap:10px}.round .quick button{border-radius:16px}.round .in,.round .find,.round .sysg button,.round .same button:not(:has([data-ph])){border-radius:20px}.round .sysg button{overflow:hidden}.round .it .im,.round .same i,.round .tl>i{border-radius:18px}.round .it .im,.round .bdg>div{overflow:hidden}.round .bdg>div{border-radius:22px}.round .hues u{border-radius:12px;overflow:hidden}.round .big{margin-inline:0;border-radius:26px}
+
+/* Samlemerker */
+.bdg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bdg>div{aspect-ratio:3/4.4;display:flex;flex-direction:column;overflow:hidden;font-weight:800;animation:pop .45s calc(var(--i)*35ms) var(--spring) backwards}
+.bdg .d{--z:62;padding:8px 0 0 10px;line-height:1;flex:1}.bdg span{padding:8px 6px 8px 10px;font-size:13.5px;line-height:1.15;min-height:54%;display:flex;flex-direction:column;justify-content:space-between}.bdg small{font-size:12px}
+.bdg .off{background:#fff;color:var(--ink)}.bdg .off u{display:block;height:7px;box-shadow:inset 0 0 0 2px currentColor;margin-top:4px}.bdg .off u::after{content:"";display:block;height:100%;width:var(--h);background:currentColor}
+.fx.award{left:50%;top:24%;width:190px;height:270px;margin-left:-95px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}.award b{--z:120;padding:18px 0 0 18px;line-height:1}.award span{padding:16px 18px;min-height:42%;font-weight:800;font-size:21px;line-height:1.1}
+
+/* Ukefilmen */
+.film{position:absolute;inset:0;z-index:16;background:#000;color:#fff}.film canvas{position:absolute;inset:0;width:100%;height:100%}
+.film .bar{position:absolute;left:10px;right:10px;top:calc(var(--top) + 6px);height:5px;background:#fff5}.film .bar i{display:block;height:100%;background:#fff;transform-origin:0 0;transform:scaleX(0)}
+.film .shut{position:absolute;right:10px;top:calc(var(--top) + 20px);min-height:48px;padding:0 18px;border-radius:18px;background:#000b;color:#fff;font-weight:800}
+
+/* Brevet */
+.ltr{font-size:21px;line-height:1.38;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.fx.env{left:50%;top:50%;width:300px;height:196px;margin:-98px 0 0 -150px;perspective:900px}.env>*{position:absolute;inset:0}.env .back{background:color-mix(in srgb,var(--c),var(--ink) 22%)}.env .page{inset:10px 14px;background:#fff}.env .pocket{background:var(--c);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}.env .flap{background:color-mix(in srgb,var(--c),#fff 26%);clip-path:polygon(0 0,100% 0,50% 62%);transform-origin:50% 0}

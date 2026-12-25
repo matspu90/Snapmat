@@ -1,0 +1,21 @@
+@font-face{font-family:Anybody;src:url(fonts/anybody.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Climate;src:url(fonts/climate.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Bricolage;src:url(fonts/bricolage.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Unbounded;src:url(fonts/unbounded.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Shoulders;src:url(fonts/shoulders.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Shantell;src:url(fonts/shantell.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Recursive;src:url(fonts/recursive.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Bodoni;src:url(fonts/bodoni.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+/* Hver del av appen har sin egen stemme i samme skrift */
+.fA{--df:Anybody;--fs:1;--dv:"wdth" 64,"wght" 900}.fA .uke{--dv:"wdth" 132,"wght" 900;--fs:.72;--ls:-.03em}.fA .maal{--dv:"wdth" 84,"wght" 850;--fs:.88}.fA .hist{--dv:"wdth" 140,"wght" 250;--fs:.72;--ls:-.03em}.fA .inn{--dv:"wdth" 72,"wght" 260}
+.fB{--df:Climate;--fs:.62;--dw:400;--dv:"YEAR" 1979;--ls:0}.fB .uke{--dv:"YEAR" 1990}.fB .maal{--dv:"YEAR" 1979}.fB .hist{--dv:"YEAR" 2008;--fs:.56}.fB .inn{--dv:"YEAR" 1998}
+.fC{--df:Fraunces;--fs:.88;--dv:"SOFT" 100,"wght" 900;--ls:-.02em}.fC .uke{--dv:"SOFT" 100,"wght" 800}.fC .maal{--dv:"SOFT" 100,"wght" 900}.fC .hist{--dv:"SOFT" 0,"wght" 250}.fC .inn{--dv:"SOFT" 0,"wght" 300}
+.fD{--df:Bricolage;--fs:.9;--dv:"wdth" 75,"wght" 800;--ls:-.008em}.fD .uke{--dv:"wdth" 100,"wght" 800}.fD .hist{--dv:"wdth" 100,"wght" 300}.fD .inn{--dv:"wdth" 75,"wght" 300}
+.fE{--df:Unbounded;--fs:.66;--dv:"wght" 900;--ls:-.045em}.fE .uke{--dv:"wght" 800}.fE .hist{--dv:"wght" 250}.fE .inn{--dv:"wght" 300}
+.fF{--df:Shoulders;--fs:1.08;--dv:"wght" 900;--ls:0}.fF .uke{--dv:"wght" 800}.fF .hist{--dv:"wght" 400}.fF .inn{--dv:"wght" 400}
+.fG{--df:Shantell;--fs:.82;--dv:"BNCE" 30,"wght" 800;--ls:-.02em}.fG .uke{--dv:"BNCE" 0,"wght" 800}.fG .hist{--dv:"BNCE" 0,"wght" 400}.fG .inn{--dv:"BNCE" 20,"wght" 450}
+.fH{--df:Recursive;--fs:.84;--dv:"MONO" 0,"wght" 1000;--ls:-.03em}.fH .uke{--dv:"MONO" 0,"wght" 900}.fH .hist{--dv:"MONO" 0,"wght" 400}.fH .inn{--dv:"MONO" 0,"wght" 450}
+.fI{--df:Bodoni;--fs:.86;--dv:"opsz" 16,"wght" 900;--ls:-.015em}.fI .uke{--dv:"opsz" 16,"wght" 800}.fI .hist{--dv:"opsz" 14,"wght" 500}.fI .inn{--dv:"opsz" 14,"wght" 500}
+.fJ{--df:Fredoka;--fs:.94;--dv:"wdth" 85,"wght" 700;--ls:-.01em}.fJ .uke{--dv:"wdth" 110,"wght" 700}.fJ .hist{--dv:"wdth" 100,"wght" 400}.fJ .inn{--dv:"wdth" 90,"wght" 450}

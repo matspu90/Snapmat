@@ -1,0 +1,6 @@
+Skriftene i Snapmat er delsatt til norsk tegnsett og brukes under SIL Open Font License 1.1.
+Lisensteksten: https://openfontlicense.org/open-font-license-official-text/
+
+Schibsted Grotesk, Anybody, Climate Crisis, Fraunces, Bricolage Grotesque, Unbounded,
+Big Shoulders, Shantell Sans, Recursive, Bodoni Moda, Fredoka.
+Kilder og opphavspersoner: https://github.com/google/fonts/tree/main/ofl
