@@ -1,14 +1,15 @@
 // Fullskjermflytene: oppstart, send til Claude, lim inn svar, backup, Slett alt og installasjon.
 import { $, V, black, closeFull, closeSheet, esc, goBand, hush, ic, openFull, pal, paper, say, sheet, tn } from './kit';
 import { A, S, allDays, meals, replaceAll, save, settled, today } from './store';
-import { MONTHS, dateText, now } from '../core/time';
+import { DAYS, MONTHS, dateText, now } from '../core/time';
 import { RULES, RULE_KEYS } from '../core/week';
 import { AnswerError, applyAnswer, parseAnswer } from '../core/analysis';
 import { wipe } from '../core/db';
 import { wipePhotos } from '../core/photos';
-import { bodyBands, closeBar, progBands, sw } from './cards';
+import { info, bodyBands, closeBar, progBands, sw } from './cards';
 import { gapDays, setWeight } from './sheets';
 import { showDay } from './orb';
+import { countDays, flyIn, flyOut, lift } from './fx';
 import { fail, home, keep, refresh, tab } from './main';
 
 /* ---------- Kropp og program. Endringer som lukkes uten «Bruk», angres. ---------- */
@@ -87,7 +88,7 @@ export const send = async () => {
   navigator.clipboard?.writeText(MSG).catch(() => {});
   try { await shareFile(file); } catch (e) { if (e.name === 'AbortError') return; return say('<span style="flex:1;padding:10px 0">Delemenyen åpnet seg ikke. Prøv en gang til.</span>'); }
   for (const [i, m] of list.entries()) { m.exportId = exportId; if (as[i]) m.sentAs = as[i]; else delete m.sentAs; } keep(list);
-  const t = $('#sendt'); if (t) t.textContent = 'Sendt. En kort melding er kopiert, lim den inn sammen med PDF-en.'; V.full?.size();
+  const t = $('#sendt'); if (t) t.textContent = 'Sendt. En kort melding er kopiert, lim den inn sammen med PDF-en.'; V.full?.size(); flyOut();
 };
 
 /* ---------- Lim inn svaret ---------- */
@@ -117,14 +118,16 @@ const check = (text) => {
 export const toggleAnswer = (id) => { if (off.has(id)) off.delete(id); else off.add(id); V.full.set(checkBands()); };
 export const useAnswer = () => {
   if (!answer) return; answer.items = answer.items.filter((i) => !off.has(i.id)); if (!answer.items.length) return closeFull(); const ids = new Set(answer.items.map((i) => i.id)), before = structuredClone(meals.filter((m) => ids.has(m.id) || ids.has(m.same))), an = A.analyses;
-  const changed = applyAnswer(A, meals, answer, now()); for (const m of changed) m.updated = Date.now(); keep(changed); answer = null; closeFull(); showDay(-1); if (S.tab === 'uke') refresh(true); else tab('uke'); refresh();
+  const changed = applyAnswer(A, meals, answer, now()); for (const m of changed) m.updated = Date.now(); keep(changed); answer = null; closeFull(); showDay(-1);
+  // Alt er lagret her. Har brukeren gått videre før arket har landet, får hen være i fred.
+  const from = S.tab; flyIn(() => { if (S.tab !== from) return refresh(); if (from === 'uke') refresh(true); else tab('uke'); V.cur.v.scrollTop = 0; countDays(info(S.wk).days.map((d, i) => ({ v: d.v, name: DAYS[i] }))); });
   say(`<span style="flex:1">${changed.length} måltider har fått tall</span><button data-act="undo">Angre</button>`, 8000);
   say.undo = () => { A.analyses = an; for (const b of before) { const m = meals.find((x) => x.id === b.id); if (!m) continue; for (const k of Object.keys(m)) delete m[k]; Object.assign(m, b, { updated: Date.now() }); } keep(before.map((b) => meals.find((x) => x.id === b.id)).filter(Boolean)); refresh(true); hush(); };
 };
-export const copyAnalysis = async (id) => {
+export const copyAnalysis = async (id, from) => {
   const a = A.analyses.find((x) => x.exportId === id); if (!a) return;
   const rows = a.ids.map((i) => meals.find((m) => m.id === i)).filter((m) => m?.nut).map((m) => `${new Date(m.t).toISOString().slice(0, 10)} ${m.wholeDay ? 'hele dagen' : m.kind.toLowerCase()}: ${m.title || m.note}, ca. ${m.nut[0]} kcal, ${m.nut[1]} g protein, ${m.nut[2]} g fett, ${m.nut[3]} g karbo`);
-  try { await navigator.clipboard.writeText([a.summary, a.nextStep, '', ...rows].filter((x) => x !== undefined).join('\n')); say('<span style="flex:1;padding:10px 0">Kopiert</span>', 2000); } catch { say('<span style="flex:1;padding:10px 0">Kunne ikke kopiere. Prøv igjen.</span>', 3000); }
+  try { await navigator.clipboard.writeText([a.summary, a.nextStep, '', ...rows].filter((x) => x !== undefined).join('\n')); say('<span style="flex:1;padding:10px 0">Kopiert</span>', 2000); lift(from); } catch { say('<span style="flex:1;padding:10px 0">Kunne ikke kopiere. Prøv igjen.</span>', 3000); }
 };
 
 /* ---------- Backup ---------- */

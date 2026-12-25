@@ -11,6 +11,8 @@ window.orbTest = async (setMid) => {
   document.querySelector('[data-tab=dag]').click(); await nap(100); document.querySelector('[data-tab=uke]').click(); await nap(300);
   tap(2); ok('Mindre bevegelse skal ikke gi sirkel', getComputedStyle(orbs()[0]).clipPath === 'none'); await nap(300); ok('Mindre bevegelse åpner ikke', base().inert && !caps()); tap(2); await nap(300); clean('Mindre bevegelse');
   document.querySelector('[data-tab=maal]').click(); await nap(100); document.querySelector('[data-act=inn]').click(); await nap(100); last('[data-act=calm]').click(); await nap(100);
+  // Malingen: ny palett er på plass, og et bytte midt i vinner.
+  const sys = () => last('[data-sys][aria-pressed=true]').dataset.sys, had = sys(); if (!document.startViewTransition) console.log('uten maling'); last('[data-sys="3"]').click(); await nap(150); last('[data-sys="6"]').click(); await nap(1200); ok('maling', sys() === '6'); last(`[data-sys="${had}"]`).click(); await nap(1000); ok('maling tilbake', sys() === had);
   document.querySelector('[data-tab=dag]').click(); await nap(700); document.querySelector('[data-tab=uke]').click(); await nap(1500); clean('start');
   const color = () => getComputedStyle(document.querySelector('#cap')).backgroundColor, paper = color(), bar = base().querySelector('.bars').getBoundingClientRect().top;
 

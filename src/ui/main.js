@@ -11,6 +11,7 @@ import { askGap, choosePortion, copyMeal, portionRow, gapDays as gapList, openAd
 import * as flow from './flow';
 import { openCamera } from './camera';
 import { fillScreen, tint } from './full';
+import { dropGrades, paintFrom, stamp, streakBar } from './fx';
 import { dropDays, redrawDays, showDay } from './orb';
 
 const note = (t, ms = 3000, up = false) => say(`<span style="flex:1;padding:10px 0">${t}</span>`, ms, up);
@@ -28,14 +29,16 @@ export const home = (bounce) => { tab('dag'); W.goDay(today()); if (bounce && !c
 export const see = (m) => { const d = Math.floor((m.t - 4 * 36e5) / DAY) * DAY; if (d < mon()) return; tab('dag', true); W.goDay(d); const t = $(`.day [data-meal="${m.id}"]`); if (t) t.parentElement.scrollLeft = t.offsetLeft - t.parentElement.clientWidth + t.offsetWidth + 18; };
 
 /* ---------- Bilder ---------- */
+/** Ruta får et dytt når bildet treffer, og naboene flytter seg litt unna. */
+const nudge = (tile) => { const all = [...tile.parentElement.children], at = all.indexOf(tile); all.forEach((e, i) => e.animate([{ transform: 'none' }, { transform: i === at ? 'scale(1.1) rotate(2deg)' : `translateX(${i < at ? -9 : 9}px)`, offset: .35 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' })); };
 const fly = (url, id, from) => {
   if (calm()) return; const a = app.getBoundingClientRect(), k = a.width / app.offsetWidth, f = document.createElement('div'); f.className = 'flyer'; f.style.backgroundImage = `url(${url})`; app.append(f);
   const rel = (r) => ({ left: (r.left - a.left) / k + 'px', top: (r.top - a.top) / k + 'px', width: r.width / k + 'px', height: r.height / k + 'px' });
   Object.assign(f.style, rel(from));
   setTimeout(() => {
     const t = $(`.day [data-meal="${id}"] .pic`); if (!t) return f.remove(); const tile = t.closest('.tile'); tile.style.transition = 'none'; const r = rel(t.getBoundingClientRect()); tile.style.opacity = 0;
-    const done = () => { f.remove(); tile.style.opacity = tile.style.transition = ''; W.b.forEach((b, i) => { b.v += i === W.open ? 500 : 160; }); wake(W); }, an = f.animate([{ ...rel(from), transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg)', offset: .55 }, { ...r, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.25,1)' }); an.onfinish = an.oncancel = done;
-  }, 60);
+    const done = () => { f.remove(); tile.style.opacity = tile.style.transition = ''; nudge(tile); W.b.forEach((b, i) => { b.v += i === W.open ? 500 : 160; }); wake(W); }, an = f.animate([{ ...rel(from), transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg)', offset: .55 }, { ...r, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }); an.onfinish = an.oncancel = done;
+  }, 30);
 };
 const undoPhotos = (ms) => () => { ms.forEach(drop); keep([], ms.map((m) => m.id)); refresh(); hush(); };
 /** Lagrer bildet og måltidet før noe vises som lagret. */
@@ -100,10 +103,10 @@ export const tab = (t, stay) => {
   const from = S.tab; S.tab = t; mark(); hush(); dock.classList.toggle('low', t === 'hist'); dock.classList.toggle('off', !['dag', 'hist'].includes(t)); fit();
   clearTimeout(tab.t); if (t === 'hist') { W.k.to = 1; wake(W); V.cur?.leave(); V.cur = null; const go = () => { H.open(); week.style.visibility = 'hidden'; }; if (calm()) go(); else tab.t = setTimeout(go, 330); }
   else { week.style.visibility = ''; hist.hidden = true; if (from === 'hist') { W.k.to = 0; wake(W); } }
-  if (t === 'dag') { V.cur?.leave(); V.cur = null; } if (t === 'uke') { S.wk = 0; show('uke', ukeBands()); } if (t === 'maal') show('maal', maalBands());
+  if (t === 'dag') { V.cur?.leave(); V.cur = null; } if (t === 'uke') { S.wk = 0; show('uke', ukeBands()); dropGrades(V.cur); } if (t === 'maal') show('maal', maalBands());
   if (t === 'inn') { show('inn', innBands()); const c = V.cur; Promise.all(FONTS.map((f) => document.fonts.load(`900 34px ${f.f}`))).then(() => requestAnimationFrame(() => c.size())); void usage(); }
 };
-const reUke = (kick) => { V.cur.set(ukeBands()); if (kick) V.cur.kick(); };
+const reUke = (kick) => { V.cur.set(ukeBands()); if (kick) { V.cur.kick(); dropGrades(V.cur); } };
 const wkGo = (n) => { S.wk = clamp(n, 0, firstBack()); reUke(true); showDay(-1); };
 const usage = async () => { await flow.countStale(); const e = await navigator.storage?.estimate?.().catch(() => null); if (e?.usage) S.store = `Bruker ${Math.max(1, Math.round(e.usage / 1e6))} MB.`; if (S.tab === 'inn') V.cur.set(innBands()); };
 // Etter første gang ligger modulen klar, så delemenyen åpnes i samme trykk.
@@ -135,9 +138,12 @@ app.addEventListener('click', (e) => {
   }
   if (v = q('span')) { S.span = +v; return V.cur.set(maalBands()); }
   if (v = q('font')) { const at = () => $(`[data-font="${v}"]`).getBoundingClientRect().top, y = at(); A.font = +v; keep(); document.fonts.load(`900 40px ${FONTS[v].f}`).then(() => { paint(); V.cur.v.scrollTop += at() - y; }); return; }
-  if (v = q('sys')) { A.sys = +v; keep(); paint(); return V.cur?.kick(); }
+  if (v = q('sys')) {
+    const b = e.target.closest('[data-sys]').getBoundingClientRect(), tap = e.detail > 0; A.sys = +v; keep();
+    return paintFrom(tap ? e.clientX : b.left + b.width / 2, tap ? e.clientY : b.top + b.height / 2, () => { paint(); V.cur?.kick(); });
+  }
   if (v = q('prog')) { A.prog = v; return flow.redrawProg(); }
-  if (v = q('ans')) return flow.toggleAnswer(v); if (v = q('month')) return void flow.backupMonth(v); if (v = q('copy')) return void flow.copyAnalysis(v);
+  if (v = q('ans')) return flow.toggleAnswer(v); if (v = q('month')) return void flow.backupMonth(v); if (v = q('copy')) return void flow.copyAnalysis(v, e.target.closest('button'));
   if (v = q('body')) { const [k, n] = v.split(','); A.body[k] = +n; if (k === 'sex') { if (+n === 5) A.body.preg = 0; $$('#preg').forEach((x) => { x.hidden = +n === 5; }); V.full?.size(); } return $$(`[data-body^="${k},"]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.body === v)); }
   if (v = q('why')) return openWhy(v);
   if (v = q('bw')) { const [k, d] = v.split(','), o = k in A.body ? A.body : A, L = { height: [130, 220], age: [13, 100] }[k] || [35, 250]; o[k] = clamp(o[k] + +d, ...L); return setNum($('#b-' + k), kg(o[k])); }
@@ -153,7 +159,7 @@ const once = async (id) => { if (once.on || !find(id)) return; once.on = true; o
 const quick = (k, d) => {
   const i = wd(d), old = A.checks[k][d] || 0, cyc = k === 'bolt' ? [1, 2, -1, 0] : [1, -1, 0], nx = cyc[(cyc.indexOf(old) + 1) % cyc.length], set = (v) => { if (v) A.checks[k][d] = v; else delete A.checks[k][d]; keep(); const t = $('.quick', W.d[i]); if (t) t.outerHTML = checkHtml(d); };
   set(nx); W.b[i].v = -380; wake(W); const n = streak(A, k, d), before = d < A.rulesStart;
-  say(`<span style="flex:1">${nx > 0 ? `${nx === 2 ? 'Lov. ' : ''}${before ? `Notert. Teller fra ${dateText(A.rulesStart)}` : `${n} ${n === 1 ? 'dag' : 'dager'} på rad`}. ${k !== 'bolt' ? 'Trykk igjen ved glipp' : nx === 2 ? 'Trykk igjen uten trening' : 'Trykk igjen hvis du drakk'}` : nx < 0 ? 'Notert som glipp. Ny sjanse i morgen' : 'Ikke krysset av'}</span>${undoBtn}`, 5000, true); say.undo = () => { set(old); hush(); };
+  say(`<span style="flex:1">${nx > 0 ? `${nx === 2 ? 'Lov. ' : ''}${before ? `Notert. Teller fra ${dateText(A.rulesStart)}` : `${n} ${n === 1 ? 'dag' : 'dager'} på rad`}. ${k !== 'bolt' ? 'Trykk igjen ved glipp' : nx === 2 ? 'Trykk igjen uten trening' : 'Trykk igjen hvis du drakk'}` : nx < 0 ? 'Notert som glipp. Ny sjanse i morgen' : 'Ikke krysset av'}</span>${undoBtn}${nx > 0 && !before ? streakBar(n) : ''}`, 5000, true); if (nx > 0) stamp($(`.quick [data-quick="${k}"]`, W.d[i])); say.undo = () => { set(old); hush(); };
 };
 const read = (e) => { // dra langs kurven: nærmeste veiing
   const c = e.target.closest?.('[data-curve]') || read.c, geo = curveGeo(); if (!c?.isConnected || !geo?.ws.length) return; const { ws, X, Y } = geo, r = c.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width / c.offsetWidth), w = ws.reduce((a, b) => (Math.abs(X(b.t) - x) < Math.abs(X(a.t) - x) ? b : a)), g = $('.cur', c);

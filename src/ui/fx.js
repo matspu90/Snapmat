@@ -49,10 +49,10 @@ export const countDays = (days) => {
   if (list.length < 2) return;
   const name = what.textContent, end = $('.reel', n)?.getAttribute('aria-label');
   if (!end) return;
-  bars.classList.add('count');
+  bars.classList.add('count'); n.classList.add('fast');
   const show = (k) => {
     if (!band.isConnected) return;
-    if (k === list.length) { what.textContent = name; setNum(n, end); return; }
+    if (k === list.length) { n.classList.remove('fast'); what.textContent = name; setNum(n, end); return; }
     what.textContent = list[k].name; setNum(n, tn(list[k].v[0]));
     $$('button', bars)[list[k].i].classList.add('up');
     setTimeout(show, 190, k + 1);
@@ -85,8 +85,8 @@ export const streakBar = (n) => (n > 0 ? `<div class="streak" aria-hidden="true"
 export const dropGrades = (view) => {
   const g = $('.gr3', view.v);
   if (calm() || !g) return;
-  view.v.classList.add('await');
-  const io = new IntersectionObserver(([x]) => {
+  view.io?.disconnect(); view.v.classList.remove('drop'); view.v.classList.add('await');
+  const io = view.io = new IntersectionObserver(([x]) => {
     if (!view.v.isConnected) return io.disconnect();
     if (!x.isIntersecting) return;
     io.disconnect();
@@ -100,6 +100,8 @@ export const dropGrades = (view) => {
     setTimeout(() => view.v.classList.remove('drop'), 1600);
   }, { root: view.v, threshold: 0.6 });
   io.observe(g);
+  // Tegnes feltene på nytt før bokstavene har falt, følges det nye feltet.
+  view.after = () => { const n = $('.gr3', view.v); io.disconnect(); if (n && view.v.classList.contains('await')) io.observe(n); };
 };
 
 /* ---------- Ny palett ---------- */

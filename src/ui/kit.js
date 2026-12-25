@@ -86,7 +86,7 @@ export class Bends {
     this.el = bands.map((b, i) => { const e = document.createElement('div'); e.className = 'band fly'; e.style.cssText = `--i:${i};--bg:${b.c[0]};color:${b.c[1]}`; e.innerHTML = `<div class="${b.btn ? 'gob' : b.x || ''}">${b.h}</div>`; this.svg.children[i].setAttribute('fill', b.c[0]); this.in.append(e); return e; });
     // flyrekkefølgen teller fra første felt, både i svg og html
     this.el.forEach((e, i) => { const k = [['-105%', '-60px', '-16deg'], ['108%', '90px', '19deg'], ['-108%', '240px', '22deg'], ['70%', '760px', '-24deg']][i % 4]; for (const t of [e, this.svg.children[i]]) { t.style.setProperty('--fx', k[0]); t.style.setProperty('--fy', k[1]); t.style.setProperty('--fr', k[2]); } });
-    hydrate(this.in); this.size(); this.v.scrollTop = keep; this.sy = this.v.scrollTop; roll(this.in);
+    hydrate(this.in); this.size(); this.v.scrollTop = keep; this.sy = this.v.scrollTop; roll(this.in); this.after?.();
   }
   size() {
     fitD(this.in); const H = this.v.clientHeight, hs = this.el.map((e, i) => { e.firstChild.style.height = 'auto'; e.style.height = 'auto'; return Math.max(e.firstChild.offsetHeight, this.bands[i].min || 0); });
