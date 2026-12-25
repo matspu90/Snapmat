@@ -64,3 +64,28 @@ body{position:fixed;inset:0}
 .count i,.count em{animation:none!important}.count button:not(.up) .b>*{height:0}.count .b>*{transition:height .3s var(--spring)}
 .fast .reel>i{transition-duration:.15s!important;transition-delay:0s!important}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+/* Matfarger */
+.sepd u{position:absolute;right:62px;bottom:6px;height:12px;left:calc(var(--gut) + 262px);display:flex;text-decoration:none}.sepd u i,.hues u i{flex:1}
+.hues{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.hues span{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:14px}.hues u{width:100%;height:92px;display:flex;flex-direction:column;text-decoration:none}.hues u:empty,.mhue u:empty{box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 22%,#0000)}
+.mhue{display:flex;flex-direction:column;gap:2px;height:100%}.mhue>div{flex:1 0 11px;display:grid;grid-template-columns:28px 1fr;align-items:center;font-size:12px;line-height:1;font-weight:800}.mhue u{height:100%;display:flex;text-decoration:none;animation:wide1 .5s calc(var(--i)*14ms) var(--out) backwards}.mhue i{flex:1}@keyframes wide1{from{transform:scaleX(0);transform-origin:0 0}}
+.shr{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:center;font-weight:800;margin-top:6px}.shr u{display:block;height:12px;background:currentColor;width:var(--h)}
+
+/* Runde kort: bildet fyller kortet, og navnet står på kortet */
+.nochk .tile{flex-basis:140px;max-width:280px}.round .tile{flex-basis:150px;max-width:300px;background:#fff;color:var(--ink);border-radius:26px;overflow:hidden}.round .tile span{padding:7px 14px 10px}.round .pic time{left:8px;bottom:8px;border-radius:10px;padding:5px 8px 6px}.round .again{flex-basis:118px}.round .pic em{margin-bottom:30px}
+.round .ph3{gap:10px}.round .quick button,.round .in,.round .find,.round .sysg button,.round .same button:not(:has([data-ph])){border-radius:20px}.round .sysg button{overflow:hidden}.round .it .im,.round .same i,.round .tl>i{border-radius:18px}.round .it .im,.round .bdg>div{overflow:hidden}.round .bdg>div{border-radius:22px}.round .hues u{border-radius:12px;overflow:hidden}.round .big{margin-inline:0;border-radius:26px}
+
+/* Samlemerker */
+.bdg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bdg>div{aspect-ratio:3/4.4;display:flex;flex-direction:column;overflow:hidden;font-weight:800;animation:pop .45s calc(var(--i)*35ms) var(--spring) backwards}
+.bdg .d{--z:62;padding:8px 0 0 10px;line-height:1;flex:1}.bdg span{padding:8px 6px 8px 10px;font-size:13.5px;line-height:1.15;min-height:54%;display:flex;flex-direction:column;justify-content:space-between}.bdg small{font-size:12px}
+.bdg .off{background:#fff;color:var(--ink)}.bdg .off u{display:block;height:7px;box-shadow:inset 0 0 0 2px currentColor;margin-top:4px}.bdg .off u::after{content:"";display:block;height:100%;width:var(--h);background:currentColor}
+.fx.award{left:50%;top:24%;width:190px;height:270px;margin-left:-95px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}.award b{--z:120;padding:18px 0 0 18px;line-height:1}.award span{padding:16px 18px;min-height:42%;font-weight:800;font-size:21px;line-height:1.1}
+
+/* Ukefilmen */
+.film{position:absolute;inset:0;z-index:16;background:#000;color:#fff}.film canvas{position:absolute;inset:0;width:100%;height:100%}
+.film .bar{position:absolute;left:10px;right:10px;top:calc(var(--top) + 6px);height:5px;background:#fff5}.film .bar i{display:block;height:100%;background:#fff;transform-origin:0 0;transform:scaleX(0)}
+.film .shut{position:absolute;right:10px;top:calc(var(--top) + 20px);min-height:48px;padding:0 18px;border-radius:18px;background:#000b;color:#fff;font-weight:800}
+
+/* Brevet */
+.ltr{font-size:21px;line-height:1.38;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.fx.env{left:50%;top:50%;width:300px;height:196px;margin:-98px 0 0 -150px;perspective:900px}.env>*{position:absolute;inset:0}.env .back{background:color-mix(in srgb,var(--c),var(--ink) 22%)}.env .page{inset:10px 14px;background:#fff}.env .pocket{background:var(--c);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}.env .flap{background:color-mix(in srgb,var(--c),#fff 26%);clip-path:polygon(0 0,100% 0,50% 62%);transform-origin:50% 0}

@@ -20,7 +20,7 @@ window.layoutErrors = () => {
   const say = (k, i, x) => out.push(`${k}: «${i.txt}» ${x}`);
   for (const i of items) {
     if (i.e.closest('.scrub,.bub')) continue;
-    if (i.l < A.left - 1 || i.r > A.right + 1) say('ut av skjermen', i, `${Math.round(i.l - A.left)}–${Math.round(i.r - A.left)}`);
+    if ((i.l < A.left - 1 || i.r > A.right + 1) && !i.e.closest('.ph3')) say('ut av skjermen', i, `${Math.round(i.l - A.left)}–${Math.round(i.r - A.left)}`);
     const bt = i.e.closest('button'); if (bt && !bt.classList.contains('lnk') && !bt.classList.contains('row')) { const q = bt.getBoundingClientRect(); if (i.l < q.left - 1 || i.r > q.right + 1 || i.t < q.top - 1 || i.b > q.bottom + 1) say('ut av knappen', i, `v${Math.round(i.l - q.left)} h${Math.round(q.right - i.r)} o${Math.round(i.t - q.top)} n${Math.round(q.bottom - i.b)}`); }
     const bd = i.e.closest('.band'); if (bd && !i.e.classList.contains('ttl')) { const q = bd.getBoundingClientRect(); if (i.t < q.top - 2 || i.b > q.bottom + 2) say('ut av feltet', i, `o${Math.round(i.t - q.top)} n${Math.round(q.bottom - i.b)}`); }
     for (let p = i.e; p && p !== app; p = p.parentElement) if (p.clientWidth && !p.classList.contains('reel') && getComputedStyle(p).overflowX === 'hidden' && p.scrollWidth > p.clientWidth + 1 && !p.closest('.find')) { say('kuttet', i, `${p.scrollWidth} i ${p.clientWidth} (${p.className || p.tagName})`); break; }

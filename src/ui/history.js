@@ -1,6 +1,7 @@
 // Historikk: loddrett tråd med alle måltider, søk og hurtigdraing. Bare synlige rader finnes i DOM.
-import { $, $$, C, Spring, calm, clamp, esc, hist, hydrate, ic, lerp, wake } from './kit';
-import { first, meals, title, today } from './store';
+import { $, $$, C, Spring, calm, clamp, esc, hist, hydrate, ic, lerp, stripeHtml, wake } from './kit';
+import { dayMeals, first, meals, title, today } from './store';
+import { stripe } from '../core/foodcolor';
 import { DAY, DAYS, MONTHS, dayOf, hm, isoWeek, wd } from '../core/time';
 
 const IH = 96, SH = 40;
@@ -56,7 +57,7 @@ export const H = {
     for (let i = a; i <= b; i++) {
       const r = this.rows[i]; keep.add(r.key); if (this.pool.has(r.key)) continue; const e = document.createElement(r.m ? 'button' : 'div'), c = C().dag[wd(r.d)][0];
       if (r.m) { e.className = 'it' + (fresh ? ' new' : ''); e.dataset.meal = r.m.id; e.style.cssText = `--c:${c};height:${IH}px`; e.innerHTML = `<time>${r.m.wholeDay ? '' : hm(r.m.t)}</time><span class="dot"></span><span class="im" ${r.m.photo ? `data-ph="${r.m.id}"` : ''}>${r.m.photo ? '' : ic('pen')}</span><span><b>${esc(title(r.m))}</b><small>${r.m.wholeDay ? 'Hele dagen, fra tekst' : r.m.kind}</small></span>`; hydrate(e); if (fresh) [...e.children].forEach((x) => { x.style.animationDelay = (b - i) * 45 + 'ms'; }); }
-      else { const D = new Date(r.d); e.className = 'sepd'; e.style.height = SH + 'px'; e.innerHTML = `<span>${r.d === today() ? 'I dag' : r.d === today() - DAY ? 'I går' : DAYS[wd(r.d)]} ${D.getUTCDate()}. ${MONTHS[D.getUTCMonth()]}</span>`; }
+      else { const D = new Date(r.d); e.className = 'sepd'; e.style.height = SH + 'px'; e.innerHTML = `<span>${r.d === today() ? 'I dag' : r.d === today() - DAY ? 'I går' : DAYS[wd(r.d)]} ${D.getUTCDate()}. ${MONTHS[D.getUTCMonth()]}</span><u data-stripe="${r.d}">${stripeHtml(stripe(dayMeals(r.d)))}</u>`; }
       e.style.top = r.y + 'px'; this.pool.set(r.key, e); this.c.append(e);
     }
     this.fresh = false; for (const [k, e] of this.pool) if (!keep.has(k)) { e.remove(); this.pool.delete(k); }

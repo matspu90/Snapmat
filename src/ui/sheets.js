@@ -1,7 +1,8 @@
 // Arkene: skriv inn mat, ett måltid, tomme dager, vekt, grunn og startdato.
-import { $, $$, C, V, app, chips, clamp, closeFull, closeSheet, draggable, esc, goBand, hush, kg, kg1, num, openFull, pal, paper, pick, linger, say, setNum, sheet, tn } from './kit';
+import { $, $$, C, V, app, busy, chips, clamp, closeFull, closeSheet, draggable, esc, goBand, hush, kg, kg1, num, openFull, pal, paper, pick, linger, say, setNum, sheet, tn } from './kit';
 import { A, add, allDays, drop, find, meals, nextId, now, title, today } from './store';
 import { DAY, DAYS, KINDS, MIN, dateText, dayName, dayOf, fromInput, hm, isoDay, kindAt, toInput, wd } from '../core/time';
+import { LETTER_DAYS } from '../core/letter';
 import { logWeight } from '../core/nutrition';
 import { gaps } from '../core/week';
 import { PORTIONS, repeat, setPortion, usual } from '../core/repeat';
@@ -76,10 +77,12 @@ export const openMeal = (id) => {
 export const gapDays = () => gaps(A, allDays(), today());
 /** Spør én gang om dagen, og aldri over kameraknappen. Et nytt bilde erstatter varselet. */
 export const askGap = () => {
-  const ds = gapDays(); if (!ds.length || !A.booted || A.gapHush === today() || document.querySelector('.sheet,.camera,.view.full') || $('#toast').innerHTML) return;
+  const ds = gapDays(); if (!ds.length || !A.booted || A.gapHush === today() || busy()) return;
   const one = ds.length === 1;
-  say(`<span style="flex:1;padding:10px 0"><b>${one ? `${dayName(ds[0])} er tom.` : `${ds.length} dager er tomme.`}</b><br>Hva spiste du?</span><button class="no" data-act="${one ? 'skipgap' : 'latergap'}">${one ? 'Hopp over' : 'Ikke nå'}</button><button class="yes" data-act="gaps">Skriv</button>`, 864e5, true); $('#toast').dataset.gap = 1;
+  ask(one ? `${dayName(ds[0])} er tom.` : `${ds.length} dager er tomme.`, 'Hva spiste du?', one ? 'skipgap' : 'latergap', one ? 'Hopp over' : 'Ikke nå', 'data-act="gaps"', 'Skriv');
 };
+/** Spørsmål som står til det er besvart. */
+export const ask = (head, text, no, noText, yes, yesText) => { say(`<span style="flex:1;padding:10px 0"><b>${head}</b><br>${text}</span><button class="no" data-act="${no}">${noText}</button><button class="yes" ${yes}>${yesText}</button>`, 864e5, true); $('#toast').dataset.gap = 1; };
 export const openGaps = () => {
   const ds = gapDays(); if (!ds.length) { closeFull(); return say('<span style="flex:1;padding:10px 0">Ingen tomme dager</span>', 2500); }
   openFull('gaps', [{ c: paper(), h: `${closeBar(`${ds.length} ${ds.length === 1 ? 'dag' : 'dager'} uten mat`)}<h1 class="d" style="--z:42">Hva spiste du?</h1><p>Skriv kort det du husker. Claude gir ett anslag for dagen når du sender.</p>` },
@@ -105,6 +108,15 @@ export const openWhyEdit = () => {
   const e = sheet('inn', pal('inn', 2), `<div class="row"><h1 class="d" style="--z:50">Min grunn</h1><button class="lnk" data-act="shut">Lukk</button></div><textarea class="in" rows="3" maxlength="300" aria-label="Min grunn" style="margin-top:8px">${esc(A.why)}</textarea>`, 'Lagre', () => { A.why = $('.in', e).value.trim(); keep(); refresh(true); });
   $('.in', e).focus({ preventScroll: true });
 };
+/** Brevet ligger bare på telefonen og i backupen. Det er aldri med til Claude. */
+export const openLetter = () => {
+  const e = sheet('inn', pal('maal', 3), `<div class="row"><h1 class="d" style="--z:42">Brev til deg selv</h1><button class="lnk" data-act="shut">Lukk</button></div><p style="margin-top:4px">Hvorfor gjør du dette nå? Hva vil du høre på en dårlig dag?</p><textarea class="in" rows="7" maxlength="3000" aria-label="Brev til deg selv" placeholder="Hei. Jeg begynte fordi" style="margin-top:8px"></textarea><small style="display:block;margin-top:8px">Brevet blir på telefonen og sendes aldri til Claude.</small>`, 'Lukk brevet', () => {
+    const text = $('.in', e).value.trim(); if (!text) { $('.in', e).focus(); return false; }
+    A.letter = { text, at: today(), due: today() + LETTER_DAYS * DAY }; keep(); refresh(true); say(`<span style="flex:1;padding:10px 0">Du får brevet igjen ${dateText(A.letter.due)}</span>`, 4000);
+  });
+  $('.in', e).focus({ preventScroll: true });
+};
+export const dropLetter = () => { const old = A.letter; A.letter = null; keep(); refresh(); say(`<span style="flex:1">Brevet er slettet</span>${undoBtn}`); say.undo = () => { A.letter = old; keep(); refresh(); hush(); }; };
 export const openRuleStart = () => {
   const e = sheet('inn', pal('inn', 0), `<div class="row"><h1 class="d" style="--z:46">Reglene starter</h1><button class="lnk" data-act="shut">Lukk</button></div><p style="margin-top:6px">Dager før dette teller ikke, verken på rad eller i karakteren.</p><div class="when" style="grid-template-columns:1fr"><input class="in" type="date" aria-label="Dato" value="${isoDay(A.rulesStart)}"></div>`, 'Lagre', () => { const t = Date.parse($('.when input', e).value); if (!Number.isFinite(t)) return false; A.rulesStart = t; keep(); refresh(true); });
 };

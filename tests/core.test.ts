@@ -188,10 +188,14 @@ describe('merker og brev', () => {
     s.weights = [0, 8, 14, 35].map((d) => ({ t: MON + d * DAY, kg: 80 })); const c = badgeCounts(s, list, byDay(list), MON + 20 * DAY);
     expect(c).toMatchObject({ dinner10: 3, fish2: 2, green5: 1, photo50: 1, done7: 2, done30: 3, weigh4: 3 }); expect(BADGES.every((b) => b.id in c)).toBe(true);
   });
+  it('skjult avkryssing teller verken som holdt eller brutt, og svarene beholdes', () => {
+    const s = freshState(); s.rulesStart = MON; for (let i = 0; i < 7; i++) s.checks.can[MON + i * DAY] = i ? 1 : -1; s.checks.can[MON + 7 * DAY] = 1; s.showChecks = false; const w = weekInfo(s, new Map(), MON, MON + WEEK);
+    expect([w.broken, w.answered, w.grades[1]]).toEqual([0, 0, '']); expect(newBadges(s, badgeCounts(s, [], new Map(), MON + WEEK))).toEqual([]); s.showChecks = true; expect(weekInfo(s, new Map(), MON, MON + WEEK).broken).toBe(1); expect(newBadges(s, badgeCounts(s, [], new Map(), MON + WEEK)).map((b) => b.id)).toEqual(['can7']);
+  });
   it('brevet kommer etter tretti dager eller en tung uke, og bare én gang', () => {
     const s = freshState(), w = (x: object) => ({ ...weekInfo(s, new Map(), MON, MON + WEEK), ...x }); expect(letterReady(s, w({}), MON)).toBe(''); s.letter = { text: 'Hei', at: MON, due: MON + 30 * DAY };
     expect(letterReady(s, w({}), MON + 29 * DAY)).toBe(''); expect(letterReady(s, w({}), MON + 30 * DAY)).toBe('time'); expect(letterReady(s, w({ broken: 2 }), MON + WEEK)).toBe('hard'); expect(letterReady(s, w({ broken: 2, mon: MON - WEEK }), MON + DAY)).toBe('');
     s.letter.read = MON; expect(letterReady(s, w({ broken: 2 }), MON + 40 * DAY)).toBe('');
   });
-  it('gammel lagring får de nye feltene', () => { const { badges, letter, filmSeen, ...old } = freshState(); void badges; void letter; void filmSeen; expect(upgrade(old)).toMatchObject({ badges: {}, letter: null, filmSeen: 0 }); });
+  it('gammel lagring får de nye feltene', () => { const { badges, letter, filmSeen, showChecks, look, ...old } = freshState(); void badges; void letter; void filmSeen; void showChecks; void look; expect(upgrade(old)).toMatchObject({ showChecks: true, look: 'sharp', badges: {}, letter: null, filmSeen: 0 }); });
 });

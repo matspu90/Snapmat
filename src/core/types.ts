@@ -79,10 +79,14 @@ export interface AppState {
   firstUse: number;
   /** Dagen varselet om tomme dager sist ble lukket. */
   gapHush: number;
+  /** Av skjuler avkryssingen og alt som bygger på den. Svarene beholdes. */
+  showChecks: boolean;
+  /** Matboksene i uka: skarpe ruter eller runde kort. */
+  look: 'sharp' | 'round';
   /** Samlemerker og dagen de ble gitt. */
   badges: Record<string, number>;
   /** Brev til deg selv. Er aldri med i eksporten. */
-  letter: { text: string; at: number; due: number; read?: number } | null;
+  letter: { text: string; at: number; due: number; read?: number; hush?: number } | null;
   /** Mandagen i siste uke det er sagt fra om ukefilmen. */
   filmSeen: number;
 }

@@ -4,7 +4,7 @@ import { A, allDays, dayMeals, meals, today } from './store';
 import { closeBar } from './cards';
 import { shareFile } from './flow';
 import { DAY, MONTHS, dayOf, isoMonth, wd } from '../core/time';
-import { RULE_KEYS, ruleState } from '../core/week';
+import { ruleState, rulesOn } from '../core/week';
 import { mosaic, spread } from '../core/mosaic';
 import { getPhoto } from '../core/photos';
 
@@ -43,7 +43,7 @@ const draw = async (id, alive) => {
   x.fillStyle = fg; x.textBaseline = 'alphabetic'; text(nameOf(id), 60, 232, 200, W - 120, 132); text(id.slice(0, 4), 62, 78, 44, 300);
   x.fillStyle = col.ink; x.beginPath(); x.moveTo(0, H); x.lineTo(W, H); x.lineTo(W, H - END + 30); x.quadraticCurveTo(W / 2, H - END - 50, 0, H - END + 30); x.fill();
   const days = [...allDays().keys()].filter((d) => isoMonth(d + DAY / 2) === id && dayMeals(d).length), held = (k) => { let n = 0; for (let d = Date.parse(`${id}-01`); isoMonth(d + DAY / 2) === id && d <= today(); d += DAY) if (ruleState(A, k, d) > 0) n++; return n; };
-  const best = RULE_KEYS.filter((k) => A.rules[k]).map((k) => [held(k), BY_RULE[k]]).sort((a, b) => b[0] - a[0])[0];
+  const best = rulesOn(A).map((k) => [held(k), BY_RULE[k]]).sort((a, b) => b[0] - a[0])[0];
   const stats = [[ms.length, ms.length === 1 ? 'måltid' : 'måltider'], [days.length, days.length === 1 ? 'dag logget' : 'dager logget'], ...(best?.[0] ? [[best[0], `${best[0] === 1 ? 'dag' : 'dager'} ${best[1]}`]] : [])];
   const cw = (W - 120) / stats.length;
   stats.forEach(([n, t], i) => { const px = 60 + i * cw; x.fillStyle = col.dag[4][0]; text(String(n), px, H - 118, 130, cw - 30); x.fillStyle = '#fff'; text(t, px, H - 62, 34, cw - 30); });

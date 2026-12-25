@@ -1,17 +1,20 @@
 // Navigasjon, bilder og oppstart. Resten av skjermene ligger i egne moduler.
-import { $, $$, C, F, FONTS, V, app, calm, clamp, closeFull, closeSheet, dm, dock, fitD, hist, hush, ic, kg, kg1, num, openFull, pal, pick, say, setNum, sheet, show, sizeViews, toast, wake, week } from './kit';
-import { A, S, add, boot, drop, find, meals, mon, nextId, now, save, today } from './store';
-import { DAY, dateText, isoMonth, kindAt, wd } from '../core/time';
+import { $, $$, C, F, FONTS, V, app, busy, calm, clamp, closeFull, closeSheet, dm, dock, fitD, hist, hush, ic, kg, kg1, num, openFull, pal, pick, say, setNum, sheet, show, sizeViews, stripeHtml, toast, wake, week } from './kit';
+import { A, S, add, allDays, boot, dayMeals, drop, find, meals, mon, nextId, now, save, today } from './store';
+import { DAY, dateText, dayOf, isoMonth, kindAt, wd } from '../core/time';
 import { streak } from '../core/week';
-import { decode, exifTime, primeThumb, savePhoto, sweep } from '../core/photos';
+import { stripe } from '../core/foodcolor';
+import { badgeCounts, newBadges } from '../core/badges';
+import { letterReady } from '../core/letter';
+import { decode, exifTime, primeThumb, readColors, savePhoto, sweep } from '../core/photos';
 import { QUICK, W, checkHtml } from './week';
 import { H } from './history';
-import { advice, curveGeo, firstBack, innBands, maalBands, ukeBands } from './cards';
-import { askGap, choosePortion, copyMeal, portionRow, gapDays as gapList, openAdd, openGaps, openMeal, openRuleStart, openWeight, openWhy, openWhyEdit, saveGaps, skipGap } from './sheets';
+import { advice, curveGeo, filmPics, firstBack, info, innBands, maalBands, ukeBands } from './cards';
+import { ask, askGap, choosePortion, copyMeal, dropLetter, openLetter, portionRow, gapDays as gapList, openAdd, openGaps, openMeal, openRuleStart, openWeight, openWhy, openWhyEdit, saveGaps, skipGap } from './sheets';
 import * as flow from './flow';
 import { openCamera } from './camera';
 import { fillScreen, tint } from './full';
-import { dropGrades, paintFrom, stamp, streakBar } from './fx';
+import { award, dropGrades, paintFrom, stamp, streakBar } from './fx';
 import { dropDays, redrawDays, showDay } from './orb';
 
 const note = (t, ms = 3000, up = false) => say(`<span style="flex:1;padding:10px 0">${t}</span>`, ms, up);
@@ -23,10 +26,39 @@ export const fail = (e) => {
   console.error(e); const full = e?.name === 'QuotaExceededError';
   say(`<span style="flex:1;padding:10px 0"><b>${full ? 'Telefonen er full.' : 'Endringen ble ikke lagret.'}</b><br>${full ? 'Frigjør plass, og prøv igjen.' : 'Prøv igjen, eller lukk og åpne appen.'}</span><button data-act="resave">Prøv igjen</button>`, 864e5);
 };
-export const refresh = (kick) => { W.fill(); H.refresh(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); redrawDays(); if (kick) V.cur.kick(); } mark(); };
+export const refresh = (kick) => { W.fill(); H.refresh(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); redrawDays(); if (kick) V.cur.kick(); } mark(); void checkBadges(6000); };
 export const home = (bounce) => { tab('dag'); W.goDay(today()); if (bounce && !calm()) W.b.forEach((b) => { b.v = 500; }); wake(W); };
 /** Viser måltidet i uka hvis det er fra denne uka. */
 export const see = (m) => { const d = Math.floor((m.t - 4 * 36e5) / DAY) * DAY; if (d < mon()) return; tab('dag', true); W.goDay(d); const t = $(`.day [data-meal="${m.id}"]`); if (t) t.parentElement.scrollLeft = t.offsetLeft - t.parentElement.clientWidth + t.offsetWidth + 18; };
+
+/* ---------- Farger, merker og påminnelser ---------- */
+/** Regner ut matfargene når ingenting annet skjer, ett bilde om gangen, også for bilder fra før. */
+const unread = new Set(); let hueT = 0;
+const readHues = (ms) => { clearTimeout(hueT); hueT = setTimeout(async () => {
+  if (document.hidden || $('.camera,.film')) return readHues(4000);
+  const m = meals.findLast((x) => x.photo && !x.colors && !unread.has(x.id)); if (!m) return;
+  try { const c = await readColors(m.id); if (find(m.id) !== m) return readHues(0); m.colors = c; await save([m]); const d = dayOf(m.t); $$(`[data-stripe="${d}"]`).forEach((e) => { e.innerHTML = stripeHtml(stripe(dayMeals(d))); }); } catch (e) { console.warn(e); unread.add(m.id); }
+  readHues(120);
+}, ms); };
+let badgeT = 0;
+/** Venter litt, så et trykk som angres med en gang ikke gir merke. */
+const checkBadges = (ms) => { clearTimeout(badgeT); badgeT = setTimeout(() => {
+  if (!A.booted) return;
+  const got = newBadges(A, badgeCounts(A, meals, allDays(), today())); if (!got.length) return;
+  for (const b of got) A.badges[b.id] = today(); keep(); if (S.tab === 'maal') V.cur?.set(maalBands());
+  if (busy()) return; const b = got.at(-1);
+  award(b); say(`<span style="flex:1;padding:10px 0"><b>${got.length > 1 ? `${got.length} nye samlemerker` : 'Nytt samlemerke'}</b><br>${b.n} ${b.t}${got.length > 1 ? ' og mer' : ''}</span><button data-act="badges">Se</button>`, 9000);
+}, ms); };
+/** Søndag kveld for denne uka, mandag og tirsdag for forrige. 0 når det ikke er noe å vise. */
+const filmDue = () => { const i = wd(today()), m = i === 6 && now() - today() >= 18 * 36e5 ? mon() : i < 2 ? mon() - 7 * DAY : 0; return m && A.filmSeen < m && filmPics(m).length >= 3 ? m : 0; };
+/** Høyst én ting om gangen, og aldri over noe som er åpent. */
+const offer = () => {
+  if (!A.booted || busy()) return;
+  const why = A.letter?.hush === today() ? '' : letterReady(A, info(1), today()), film = filmDue();
+  if (why) return ask('Du har et brev.', why === 'hard' ? 'Du skrev det til en uke som denne.' : `Du skrev det ${dateText(A.letter.at)}.`, 'laterletter', 'Ikke nå', 'data-act="letter"', 'Åpne');
+  if (film) return ask('Ukefilmen er klar.', 'Ti sekunder av det du spiste.', 'laterfilm', 'Ikke nå', `data-film="${film}"`, 'Spill');
+  askGap();
+};
 
 /* ---------- Bilder ---------- */
 /** Ruta får et dytt når bildet treffer, og naboene flytter seg litt unna. */
@@ -44,7 +76,7 @@ const undoPhotos = (ms) => () => { ms.forEach(drop); keep([], ms.map((m) => m.id
 /** Lagrer bildet og måltidet før noe vises som lagret. */
 const store = async (src, w, h, t) => {
   const m = { id: nextId(), t, kind: kindAt(t), note: '', photo: true, updated: Date.now() }, small = await savePhoto(m.id, src, w, h);
-  add(m); try { await save([m]); } catch (e) { drop(m); throw e; } primeThumb(m.id, small); return { m, small };
+  add(m); try { await save([m]); } catch (e) { drop(m); throw e; } primeThumb(m.id, small); readHues(3000); return { m, small };
 };
 const noteToast = (m) => {
   say(`<input placeholder="Lagret. Saus? Drikke?" aria-label="Notat til bildet" enterkeyhint="done" maxlength="1500">${undoBtn}${portionRow(m)}`, 8000); say.undo = undoPhotos([m]);
@@ -111,13 +143,19 @@ const wkGo = (n) => { S.wk = clamp(n, 0, firstBack()); reUke(true); showDay(-1);
 const usage = async () => { await flow.countStale(); const e = await navigator.storage?.estimate?.().catch(() => null); if (e?.usage) S.store = `Bruker ${Math.max(1, Math.round(e.usage / 1e6))} MB.`; if (S.tab === 'inn') V.cur.set(innBands()); };
 // Etter første gang ligger modulen klar, så delemenyen åpnes i samme trykk.
 const poster = async (f) => { try { poster.m ??= await import('./poster'); } catch (e) { console.error(e); return note('Plakaten kunne ikke åpnes. Prøv igjen.'); } return f(poster.m); };
+const lazy = async (load, key, f) => { try { lazy[key] ??= await load(); } catch (e) { console.error(e); return note('Siden kunne ikke åpnes. Prøv igjen.'); } return f(lazy[key]); };
+const more = (f) => lazy(() => import('./more'), 'more', f), film = (m) => { hush(); if (filmDue() === m) { A.filmSeen = m; keep(); } return lazy(() => import('./film'), 'film', (x) => x.play(m)); };
 const ACT = {
+  colors: () => more((x) => x.openColors(isoMonth(Math.min(today(), mon() - S.wk * 7 * DAY + 6 * DAY)))), colprev: () => more((x) => x.stepColors(-1)), colnext: () => more((x) => x.stepColors(1)),
+  badges: () => { hush(); void more((x) => x.openBadges()); }, letter: () => { hush(); void more((x) => x.openRead()); }, writeletter: () => { closeFull(); openLetter(); }, dropletter: dropLetter, againletter: () => { closeFull(); A.letter = { ...A.letter, due: today() + 30 * DAY, read: undefined }; keep(); refresh(); note(`Du får brevet igjen ${dateText(A.letter.due)}`); },
+  laterletter: () => { hush(); A.letter.hush = today(); keep(); }, laterfilm: () => { hush(); A.filmSeen = filmDue() || A.filmSeen; keep(); },
   older: () => wkGo(S.wk + 1), newer: () => wkGo(S.wk - 1), now: () => wkGo(0),
   analyse: flow.openAnalyse, send: flow.send, paste: flow.paste, useanswer: flow.useAnswer, gaps: () => { hush(); openGaps(); }, savegaps: saveGaps,
   skipgap: () => { hush(); const d = Math.max(...gapList()); A.skipped[d] = true; keep(); refresh(); }, latergap: () => { hush(); A.gapHush = today(); keep(); },
   maal: () => tab('maal'), inn: () => tab('inn'), weight: () => (A.bodySet || A.weights.length ? openWeight('weight') : flow.openBody()), goal: () => (A.bodySet ? openWeight('goal') : flow.openBody()), editwhy: openWhyEdit, rulestart: openRuleStart,
   closefull: flow.leaveFull, shut: closeSheet, undo: () => say.undo?.(), clearq: () => H.clear(), resave: () => { hush(); save(meals).then(() => note('Lagret')).catch(fail); },
   calm: () => { A.calm = !A.calm; keep(); app.classList.toggle('calm', calm()); V.cur.set(innBands()); }, autocam: () => { A.autoCam = !A.autoCam; keep(); V.cur.set(innBands()); },
+  checks: () => { A.showChecks = !A.showChecks; keep(); paint(); },
   adjust: () => { const { s } = advice(); if (!s?.adj) return; const old = [A.adjust, A.adjustedAt]; A.adjust = clamp(A.adjust + s.adj, -.15, .15); A.adjustedAt = today(); keep(); refresh(true); say(`<span style="flex:1">Nytt mål er regnet ut</span>${undoBtn}`); say.undo = () => { [A.adjust, A.adjustedAt] = old; keep(); refresh(true); hush(); }; },
   prog: flow.openProg, bodyp: () => (flow.inBoot() ? flow.bootBody() : flow.openBody()), bodynext: flow.bodyNext, useprog: flow.useProg,
   restart: () => flow.openBoot(true), next: () => flow.nextStep(), skip: () => flow.nextStep(true),
@@ -127,7 +165,7 @@ const ACT = {
 };
 app.addEventListener('click', (e) => {
   const q = (a) => e.target.closest(`[data-${a}]`)?.dataset[a]; let v;
-  if (v = q('tab')) return tab(v); if (v = q('meal')) return Date.now() - once.at < 500 ? undefined : openMeal(v); if (v = q('fill')) return openAdd(+v, +v < today()); if (v = q('skip')) return skipGap(+v);
+  if (v = q('tab')) return tab(v); if (v = q('meal')) return Date.now() - once.at < 500 ? undefined : openMeal(v); if (v = q('film')) return void film(+v); if (v = q('fill')) return openAdd(+v, +v < today()); if (v = q('skip')) return skipGap(+v);
   if (v = q('fin')) { if (A.done[v]) delete A.done[v]; else A.done[v] = true; keep(); W.last = null; refresh(); return note(A.done[v] ? 'Dagen er ferdig og teller i snittet' : 'Dagen er åpen igjen', 2500, true); }
   if (v = q('por')) return choosePortion(q('of'), v); if (v = q('again')) return void once(v);
   if (v = q('quick')) return quick(v, +q('day'));
@@ -149,7 +187,7 @@ app.addEventListener('click', (e) => {
   if (v = q('bw')) { const [k, d] = v.split(','), o = k in A.body ? A.body : A, L = { height: [130, 220], age: [13, 100] }[k] || [35, 250]; o[k] = clamp(o[k] + +d, ...L); return setNum($('#b-' + k), kg(o[k])); }
   if (v = q('mode')) { H.mode = v; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === v)); return H.marks(); }
   if (v = q('jump')) { H.svx.v = v === 'start' ? -500 : 500; wake(H); H.fresh = !calm(); if (v === 'start') { H.jump = true; H.l.scrollTop = 0; H.draw(); } else H.end(); return; }
-  const g = e.target.closest('[data-g]'); if (g?.dataset.g === 'camera') { A.camera = g.dataset.v; keep(); return V.cur.set(innBands()); } if (g?.dataset.g === 'rstart') { A.rulesStart = +g.dataset.v; return pick('rstart', g.dataset.v); }
+  const g = e.target.closest('[data-g]'); if (g?.dataset.g === 'camera') { A.camera = g.dataset.v; keep(); return V.cur.set(innBands()); } if (g?.dataset.g === 'look') { A.look = g.dataset.v; keep(); paint(); return W.size(); } if (g?.dataset.g === 'rstart') { A.rulesStart = +g.dataset.v; return pick('rstart', g.dataset.v); }
   if (v = q('act')) { if (v.startsWith('rule-')) { const k = v.slice(5); A.rules[k] = !A.rules[k]; keep(); e.target.closest('[role=switch]').setAttribute('aria-checked', A.rules[k]); return; } return ACT[v]?.(); }
   const b = e.target.closest('.band'); if (b && week.contains(b) && +b.dataset.i !== W.open) W.go(+b.dataset.i);
 });
@@ -157,7 +195,7 @@ app.addEventListener('click', (e) => {
 const once = async (id) => { if (once.on || !find(id)) return; once.on = true; once.at = Date.now(); try { await copyMeal(find(id), today()); } finally { once.on = false; once.at = Date.now(); } };
 // Ett trykk er klart, to er glipp, tre er ikke svart. Energidrikk har også «men trente».
 const quick = (k, d) => {
-  const i = wd(d), old = A.checks[k][d] || 0, cyc = k === 'bolt' ? [1, 2, -1, 0] : [1, -1, 0], nx = cyc[(cyc.indexOf(old) + 1) % cyc.length], set = (v) => { if (v) A.checks[k][d] = v; else delete A.checks[k][d]; keep(); const t = $('.quick', W.d[i]); if (t) t.outerHTML = checkHtml(d); };
+  const i = wd(d), old = A.checks[k][d] || 0, cyc = k === 'bolt' ? [1, 2, -1, 0] : [1, -1, 0], nx = cyc[(cyc.indexOf(old) + 1) % cyc.length], set = (v) => { if (v) A.checks[k][d] = v; else delete A.checks[k][d]; keep(); const t = $('.quick', W.d[i]); if (t) t.outerHTML = checkHtml(d); checkBadges(6000); };
   set(nx); W.b[i].v = -380; wake(W); const n = streak(A, k, d), before = d < A.rulesStart;
   say(`<span style="flex:1">${nx > 0 ? `${nx === 2 ? 'Lov. ' : ''}${before ? `Notert. Teller fra ${dateText(A.rulesStart)}` : `${n} ${n === 1 ? 'dag' : 'dager'} på rad`}. ${k !== 'bolt' ? 'Trykk igjen ved glipp' : nx === 2 ? 'Trykk igjen uten trening' : 'Trykk igjen hvis du drakk'}` : nx < 0 ? 'Notert som glipp. Ny sjanse i morgen' : 'Ikke krysset av'}</span>${undoBtn}${nx > 0 && !before ? streakBar(n) : ''}`, 5000, true); if (nx > 0) stamp($(`.quick [data-quick="${k}"]`, W.d[i])); say.undo = () => { set(old); hush(); };
 };
@@ -169,11 +207,11 @@ let rep = 0;
 app.addEventListener('pointerdown', (e) => { read.c = e.target.closest('[data-curve]'); if (read.c) read(e); const b = e.target.closest('[data-bw],[data-w]'); if (b) rep = setTimeout(() => { rep = setInterval(() => b.click(), 70); }, 420); });
 addEventListener('pointermove', (e) => { if (read.c) read(e); });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { read.c = null; clearTimeout(rep); clearInterval(rep); });
-addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('.camera')) $('.camera .shut').click(); else if ($('.sheet:not(.done):not(.shut)')) closeSheet(); else if (V.full) flow.leaveFull(); });
+addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('.camera,.film')) $('.camera .shut,.film .shut').click(); else if ($('.sheet:not(.done):not(.shut)')) closeSheet(); else if (V.full) flow.leaveFull(); });
 
 /* ---------- Farger, font og størrelse ---------- */
 const paint = () => {
-  const c = C(); app.className = `app ${F().id} ${calm() ? 'calm' : ''} ${W.z < 88 ? 'short' : ''} ${W.op < 236 ? 'tiny' : ''}`; for (const e of [app, document.body]) { e.style.setProperty('--ink', c.ink); e.style.setProperty('--paper', c.paper); } document.documentElement.style.setProperty('--ink', c.ink); tint(); W.fsz = 0; W.ot = [];
+  const c = C(); app.className = `app ${F().id} ${calm() ? 'calm' : ''} ${W.z < 88 ? 'short' : ''} ${W.op < 236 ? 'tiny' : ''} ${A.look} ${A.showChecks ? '' : 'nochk'}`; for (const e of [app, document.body]) { e.style.setProperty('--ink', c.ink); e.style.setProperty('--paper', c.paper); } document.documentElement.style.setProperty('--ink', c.ink); tint(); W.fsz = 0; W.ot = [];
   if (W.el) W.fill(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) { V.cur.set(re()); redrawDays(); } if (!hist.hidden) { H.size(); H.lay(); H.draw(); }
   document.fonts.load(`900 40px ${F().f}`).then(() => { W.fsz = 0; W.size(); fitD(dock); sizeViews(); mark(); });
 };
@@ -188,10 +226,10 @@ const standalone = navigator.standalone || matchMedia('(display-mode: standalone
 let day = today(), hidden = 0;
 const wakeUp = () => {
   // En ny versjon tas i bruk mens appen ligger i bakgrunnen og ingenting er halvferdig.
-  if (document.hidden) { hidden = Date.now(); if (S.waiting && !$('.sheet,.view.full,.camera,#toast input')) { S.reload = true; S.waiting.postMessage('oppdater'); } return; }
+  if (document.hidden) { hidden = Date.now(); if (S.waiting && !$('.sheet,.view.full,.camera,.film,#toast input')) { S.reload = true; S.waiting.postMessage('oppdater'); } return; }
   if (day !== today()) { day = today(); refresh(); if (S.tab === 'dag') W.goDay(day); }
   else if (hidden) W.fill(wd(day)); // forslaget følger klokka
-  if (hidden && Date.now() - hidden > 6e5) { if (A.booted && A.autoCam && A.camera === 'live' && !$('.sheet,.view.full,.camera')) camera(); else setTimeout(askGap, 1200); void S.reg?.update().catch(() => {}); }
+  if (hidden && Date.now() - hidden > 6e5) { if (A.booted && A.autoCam && A.camera === 'live' && !$('.sheet,.view.full,.camera,.film')) camera(); else setTimeout(offer, 1200); void S.reg?.update().catch(() => {}); }
 };
 const start = async () => {
   fillScreen(standalone, fit);
@@ -203,7 +241,8 @@ const start = async () => {
   document.fonts.addEventListener('loadingdone', () => { W.fsz = 0; W.ot = []; W.size(); fitD(dock); sizeViews(); $$('.sheet').forEach(fitD); });
   if (!A.booted) { if (ios && !standalone && !meals.length) flow.openInstall(); else flow.openBoot(); }
   else if (A.autoCam && A.camera === 'live') camera();
-  else { if (!calm()) { W.b.forEach((b, i) => { b.v = 300 + i * 90; }); wake(W); } setTimeout(askGap, 1500); }
+  else { if (!calm()) { W.b.forEach((b, i) => { b.v = 300 + i * 90; }); wake(W); } setTimeout(offer, 1500); }
+  readHues(5000); checkBadges(12000);
   setTimeout(() => void sweep(new Set(meals.map((m) => m.id))).catch(() => {}), 8000);
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void worker();
 };

@@ -80,6 +80,15 @@ export const stamp = (b) => {
 /** Stripen med dager på rad, høyst tre uker. Den siste dagen vokser inn. */
 export const streakBar = (n) => (n > 0 ? `<div class="streak" aria-hidden="true">${'<i></i>'.repeat(Math.min(n, 21))}</div>` : '');
 
+/* ---------- Samlemerke ---------- */
+/** Merket slås ned midt på skjermen og faller ned til meldingen. */
+export const award = (b) => {
+  if (calm()) return;
+  const [c, f] = [C().dag[2], C().dag[5]], e = layer('award', `<b class="d">${b.n}</b><span style="background:${f[0]};color:${f[1]}">${b.t}</span>`);
+  e.style.background = c[0]; e.style.color = c[1];
+  drop(e.animate([{ transform: 'scale(3.4) rotate(-24deg)', opacity: 0, easing: HIT }, { transform: 'scale(.94) rotate(-4deg)', opacity: 1, offset: 0.17 }, { transform: 'scale(1.04) rotate(-7deg)', offset: 0.25 }, { transform: 'rotate(-5deg)', offset: 0.32 }, { transform: 'rotate(-5deg)', offset: 0.8, easing: IN }, { transform: 'translateY(75%) scale(.12) rotate(14deg)', opacity: 0.6 }], { duration: 1700 }), e);
+};
+
 /* ---------- Karakterene ---------- */
 /** Bokstavene faller når feltet kommer til syne, og feltene rundt gynger ved hvert nedslag. */
 export const dropGrades = (view) => {
@@ -93,7 +102,7 @@ export const dropGrades = (view) => {
     view.v.classList.replace('await', 'drop');
     const at = view.el.findIndex((e) => $('.gr3', e));
     for (const k of [0, 1, 2]) setTimeout(() => {
-      if (V.cur !== view) return;
+      if (V.cur !== view && V.full !== view) return;
       view.b.forEach((b, i) => { if (i) b.v += (i <= at ? -1 : 1) * 520 / (1 + Math.abs(i - at)); });
       wake(view);
     }, 330 + k * 170);

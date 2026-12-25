@@ -10,5 +10,5 @@ export const letterReady = (s: AppState, last: WeekInfo, today: number): '' | 't
   const l = s.letter;
   if (!l || l.read) return '';
   if (today >= l.due) return 'time';
-  return last.mon + 3 * DAY >= l.at && hardWeek(last) ? 'hard' : '';
+  return today >= l.due - (LETTER_DAYS - 7) * DAY && hardWeek(last) ? 'hard' : '';
 };

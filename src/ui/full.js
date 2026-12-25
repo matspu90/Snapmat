@@ -11,12 +11,12 @@ export const topOf = (b) => {
 };
 /** Bakgrunn og tekstfarge til det som ligger øverst akkurat nå. */
 const topColor = () => {
-  if ($('.camera')) return ['#000000', '#fff'];
+  if ($('.camera,.film')) return ['#000000', '#fff'];
   const s = $$('.sheet:not(.done):not(.shut)').pop();
   if (s) return [$('.bgr', s).style.backgroundColor, s.style.color];
   const b = V.full ?? (['uke', 'maal', 'inn'].includes(S.tab) ? V.face?.b ?? V.cur : null);
   if (b?.y) return topOf(b);
-  return S.tab === 'hist' ? [C().paper, C().ink] : C().dag[0];
+  return S.tab === 'hist' ? [C().paper, C().ink] : V.top ?? C().dag[0];
 };
 
 let was = '';

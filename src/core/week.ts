@@ -4,6 +4,8 @@ import { MIN_DAYS, type Sum, daysOfWeek, sumNut } from './nutrition';
 
 export const RULES: Record<Rule, string> = { candy: 'Ikke godteri og chips', can: 'Ikke brus med sukker', bolt: 'Energidrikk bare ved trening' };
 export const RULE_KEYS = Object.keys(RULES) as Rule[];
+/** Reglene som gjelder nå. Ingen når avkryssingen er skjult, så skjulte dager verken holder eller bryter noe. */
+export const rulesOn = (s: AppState): Rule[] => (s.showChecks ? RULE_KEYS.filter((k) => s.rules[k]) : []);
 export type Grade = 'A' | 'B' | 'C' | 'D' | 'E' | '';
 
 export const byDay = (meals: Meal[]): Map<number, Meal[]> => {
@@ -40,7 +42,7 @@ export const weekInfo = (s: AppState, meals: Map<number, Meal[]>, mon: number, t
   const past = days.filter((d) => d.n || d.day >= s.firstUse).filter((d) => d.day < today || (d.day === today && s.done[d.day]));
   const done = past.filter((d) => s.done[d.day] && d.n).length;
   let broken = 0, answered = 0;
-  const on = RULE_KEYS.filter((k) => s.rules[k]);
+  const on = rulesOn(s);
   for (const d of days) {
     if (d.day > today || d.day < s.rulesStart || !on.length) continue;
     const r = on.map((k) => ruleState(s, k, d.day));

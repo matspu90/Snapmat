@@ -1,11 +1,13 @@
 // Karakterkortet, Mål med vektkurve, målprogram og Innstillinger. Alt er felt som tegnes av Bends.
-import { C, SYSTEMS, FONTS, app, black, chips, dm, esc, grade, kg, kg1, num, pal, paper, tn } from './kit';
+import { C, SYSTEMS, FONTS, app, black, chips, dm, esc, grade, kg, kg1, num, pal, paper, stripeHtml, tn } from './kit';
 import { A, S, allDays, dayMeals, goal, goalOf, meals, mon, title, today } from './store';
 import { DAY, DAYS, WEEK, dateText, isoWeek, monOf, wd } from '../core/time';
 import { ACTS, MIN_DAYS, PROGRAMS, SEX, ZONE_KCAL as ZK, ZONE_MACRO as ZM, okWeeks, program, suggest, sumNut, tooFast, weekly } from '../core/nutrition';
 import { duel } from '../core/duel';
+import { shares, stripe } from '../core/foodcolor';
+import { badgeCounts, shownBadges } from '../core/badges';
 import { flip, lift } from './night';
-import { RULES, RULE_KEYS, ruleState, streak, weekInfo } from '../core/week';
+import { RULES, RULE_KEYS, ruleState, rulesOn, streak, weekInfo } from '../core/week';
 
 const cmp = (a, b) => (!a || !b ? '' : a === b ? 'Som uka før' : a < b ? `Opp fra ${b}` : `Ned fra ${b}`);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -35,6 +37,18 @@ const duelHtml = (m0) => {
     ${d.rounds.map((r, i) => `<div class="duel" style="--i:${i};--w:${Math.round(Math.min(80, Math.max(20, 100 * (r.a + .5) / (r.a + r.b + 1))))}%" role="img" aria-label="${r.name}: ${us} ${r.a}, ${them} ${r.b}"><span class="d">${r.a}</span><em>${r.name}</em><span class="d">${r.b}</span></div>`).join('')}<small style="display:block;margin-top:10px">${span}, begge uker. Ett poeng per dag for ferdig logging${d.rounds.length === 3 ? ', holdte regler' : ''} og bra mat.</small>`;
 };
 /** Ukesnittet, eller én dag i kontrastfarger når `day` er 0 til 6. */
+/** Karakterene for uka, med det som ligger bak. */
+export const gradeRow = (w, pr) => {
+  const pizza = w.days.flatMap((d) => dayMeals(d.day)).filter((m) => m.tags?.includes('frossenpizza')).length;
+  const gt = [w.grades[0] ? `${w.done} av ${w.elapsed} dager ferdige` : `${w.done} av ${MIN_DAYS} dager ferdige`,
+    w.mon + 6 * DAY < A.rulesStart ? `Fra ${dateText(A.rulesStart)}` : !w.grades[1] ? `${w.answered} av ${MIN_DAYS} dager svart` : w.broken ? `${plural(w.broken, 'dag', 'dager')} med glipp` : 'Ingen glipp',
+    w.grades[2] ? (pizza ? `Frossenpizza ${plural(pizza, 'gang', 'ganger')}` : 'Fra råvarene i maten') : `${w.full.length} av ${MIN_DAYS} dager med tall`];
+  return `<div class="gr3">${['Logging', 'Regler', 'Kosthold'].map((n, i) => i === 1 && !rulesOn(A).length ? '' : `<div><b>${n}</b><span class="d" style="--z:104;line-height:1">${w.grades[i] ? grade(w.grades[i]) : '–'}</span><small>${gt[i]}${cmp(w.grades[i], pr.grades[i]) ? `<br><b>${cmp(w.grades[i], pr.grades[i])}</b>` : ''}</small></div>`).join('')}</div>`;
+};
+export const filmPics = (m0) => Array.from({ length: 7 }, (_, i) => dayMeals(m0 + i * DAY)).flat().filter((m) => m.photo && !m.same);
+/** Sju søyler med fargene fra bildene. Dager uten farger er tomme rammer. */
+export const weekColors = (w) => `<div class="hues">${w.days.map((d, i) => `<span><u data-stripe="${d.day}">${stripeHtml(stripe(dayMeals(d.day)))}</u>${DAYS[i].slice(0, 3)}</span>`).join('')}</div>`;
+const colorHtml = (w) => { const s = shares(w.days.flatMap((d) => dayMeals(d.day)))[0]; return `<div class="row"><b>Fargen på maten</b><button class="lnk" data-act="colors">Hele måneden</button></div>${s ? `<h2 class="d" style="--z:36;margin:2px 0 10px">Mest ${s.name.toLowerCase()}</h2>` : ''}${weekColors(w)}`; };
 export const ukeBands = (day = -1) => {
   const n = (c) => (day < 0 ? c : flip(c, C().ink)), f = (c) => (day < 0 ? c : lift(c, C().ink));
   const w = info(S.wk), pr = info(S.wk + 1), t = goal(), sel = day < 0 ? null : w.days[day], v = sel ? sel.v : w.avg.map((x, k) => (k ? x : Math.round(x / 10) * 10));
@@ -43,10 +57,7 @@ export const ukeBands = (day = -1) => {
   const kt = !v[0] ? 'Ingen tall ennå' : !t ? '' : isToday && dk < 0 ? `${tn(-dk)} igjen` : thin ? 'Foreløpig' : !sel && Math.abs(dk) <= t.kcal * ZK ? 'I sonen' : dk > 0 ? `${tn(dk)} over` : `${tn(-dk)} under`;
   const top = {}; for (const d of w.days) for (const m of dayMeals(d.day)) if (m.nut) { const o = (top[title(m)] ??= { n: 0, f: 0 }); o.n++; o.f += m.nut[2]; if (m.photo) o.id = m.id; }
   const F = Object.values(top).reduce((a, o) => a + o.f, 0), tl = F ? Object.entries(top).sort((a, b) => b[1].f - a[1].f).slice(0, 3) : [];
-  const pizza = w.days.flatMap((d) => dayMeals(d.day)).filter((m) => m.tags?.includes('frossenpizza')).length, wkg = weekKg(w.mon);
-  const gt = [w.grades[0] ? `${w.done} av ${w.elapsed} dager ferdige` : `${w.done} av ${MIN_DAYS} dager ferdige`,
-    w.mon + 6 * DAY < A.rulesStart ? `Fra ${dateText(A.rulesStart)}` : !w.grades[1] ? `${w.answered} av ${MIN_DAYS} dager svart` : w.broken ? `${plural(w.broken, 'dag', 'dager')} med glipp` : 'Ingen glipp',
-    w.grades[2] ? (pizza ? `Frossenpizza ${plural(pizza, 'gang', 'ganger')}` : 'Fra råvarene i maten') : `${w.full.length} av ${MIN_DAYS} dager med tall`];
+  const wkg = weekKg(w.mon);
   const an = A.analyses.findLast((a) => a.ids.some((id) => w.days.some((d) => dayMeals(d.day).some((m) => m.id === id)))), next = A.analyses.at(-1)?.nextStep, sug = !S.wk && t ? suggestion(t) : null;
   const bands = [
     { c: paper(), h: `<div class="row"><b>${sel ? `${dateText(sel.day)}, uke ${isoWeek(w.mon)}` : `${dm(w.mon)} – ${dm(w.mon + 6 * DAY)}`}${S.wk > 1 ? '<br><button class="lnk" data-act="now" style="min-height:30px">Til denne uka</button>' : ''}</b><div class="seg"><button data-act="older" aria-label="Uka før" ${S.wk >= firstBack() ? 'disabled' : ''}>‹</button><button data-act="newer" aria-label="Uka etter" ${S.wk ? '' : 'disabled'}>›</button></div></div><div class="row" style="min-height:calc(84.3px*var(--fs))"><h1 class="d" style="--z:78;white-space:nowrap">${sel ? DAYS[day] : `Uke ${isoWeek(w.mon)}`}</h1><b style="text-align:right;line-height:1.1"><span class="d" style="--z:34">${num((sel ?? w).n)}</span><br>${(sel ?? w).n === 1 ? 'måltid' : 'måltider'}</b></div>` },
@@ -55,8 +66,10 @@ export const ukeBands = (day = -1) => {
       <div class="bars ${t ? '' : 'nogoal'}" style="--g:${ref * (1 + ZK) / max * 100}%;--z0:${ref * (1 - ZK) / max * 100}%"><u></u>${w.days.map((d, i) => { const lim = t ? ref * (1 + ZK) : Infinity, o = d.v[0] - lim; return `<button data-sel="${i}" aria-pressed="${day === i}" aria-label="${DAYS[i]}: ${d.v[0] ? tn(d.v[0]) + ' kcal' : 'ingen tall'}"><span class="b"><i style="--h:${Math.min(d.v[0], lim) / max * 100}%"></i>${o > 0 ? `<em style="--h:${o / max * 100}%"></em>` : ''}</span>${DAYS[i].slice(0, 3)}</button>`; }).join('')}</div>` },
     t ? { c: ['#ffffff', C().ink], h: `<div class="macs">${macro('Protein', v[1], t.pro, f(pal('dag', 1)), true, end)}${macro('Fett', v[2], t.fett, f(pal('dag', 3)), false, end)}${macro('Karbo', v[3], t.karbo, f(pal('maal', 1)), false, end)}</div><small style="display:block;margin-top:10px">Tall fra bilder er omtrentlige. Målet er sonen mellom strekene, og ${sel ? 'hvitt' : 'svart'} er over.${sel ? (sel.wait ? ` ${plural(sel.wait, 'måltid', 'måltider')} mangler tall.` : '') : ` Snittet er fra ${plural(w.full.length, 'ferdig dag', 'ferdige dager')}${thin ? `, og det trengs ${MIN_DAYS}` : ''}.${w.fromText ? ` ${plural(w.fromText, 'dag', 'dager')} er anslått fra tekst.` : ''}`}</small>` }
       : { c: ['#ffffff', C().ink], h: `<div class="row"><p><b>Ingen mål ennå</b><br>Vekt, høyde og program gir tall for kalorier, protein, fett og karbo.</p><button class="lnk" data-act="bodyp">Sett mål</button></div>` },
-    { c: pal('uke', 3), h: `<div class="gr3">${['Logging', 'Regler', 'Kosthold'].map((n, i) => `<div><b>${n}</b><span class="d" style="--z:104;line-height:1">${w.grades[i] ? grade(w.grades[i]) : '–'}</span><small>${gt[i]}${cmp(w.grades[i], pr.grades[i]) ? `<br><b>${cmp(w.grades[i], pr.grades[i])}</b>` : ''}</small></div>`).join('')}</div>` },
+    { c: pal('uke', 3), h: gradeRow(w, pr) },
+    ...(filmPics(w.mon).length >= 3 ? [{ c: black(), h: `<button class="row" style="width:100%;text-align:left" data-film="${w.mon}"><span><b style="font-size:19px">Spill ukefilmen</b><br><small>${filmPics(w.mon).length} bilder på ti sekunder</small></span><b style="font-size:26px">›</b></button>` }] : []),
     { c: pal('maal', 1), h: duelHtml(w.mon) },
+    ...(w.days.some((d) => stripe(dayMeals(d.day)).length) ? [{ c: ['#ffffff', C().ink], h: colorHtml(w) }] : []),
     ...(wkg ? [{ c: pal('maal', 0), h: `<div class="row"><span><b>Snittvekt</b><br><small>${wkg.txt}</small></span><span><span class="d" style="--z:44">${num(kg1(wkg.kg))}</span> <b>kg</b></span></div>` }] : []),
     ...(tl.length ? [{ c: pal('uke', 2), h: `<h2 class="d" style="--z:30">Mest fett kom fra</h2>${tl.map(([n, o]) => `<div class="tl"><i ${o.id ? `data-ph="${o.id}"` : ''}></i><span>${esc(n)}<small> ${plural(o.n, 'gang', 'ganger')}</small><u style="--h:${o.f / tl[0][1].f * 100}%"></u></span><b>${Math.round(o.f / F * 100)} %</b></div>`).join('')}` }] : []),
     ...(sug ? [{ c: pal('uke', 1), h: `<b>Passer resten av dagen</b>${sug}` }] : []),
@@ -96,9 +109,21 @@ const weightHtml = () => {
 
 /* ---------- Mål ---------- */
 const tgl = (t) => `<div class="tgl">${[[tn(t.kcal), 'kcal'], [t.pro, 'g protein'], [t.fett, 'g fett'], [t.karbo, 'g karbo']].map(([n, l]) => `<div><span class="d" style="--z:34">${num(n)}</span><small>${l}</small></div>`).join('')}</div>`;
+/** Merkene med teller og dagen de ble gitt. De som er klare først, så de som er nærmest. */
+export const badgeList = () => { const n = badgeCounts(A, meals, allDays(), today()); return shownBadges(A).map((b, i) => ({ ...b, i, have: Math.min(b.n, n[b.id] ?? 0), won: A.badges[b.id] ?? 0 })); };
+const badgeHtml = () => {
+  const a = badgeList(), won = a.filter((b) => b.won).length, next = a.filter((b) => !b.won).sort((x, y) => y.have / y.n - x.have / x.n)[0];
+  return `<button class="row" style="width:100%;text-align:left" data-act="badges"><span><b style="font-size:19px">Samlemerker, ${won} av ${a.length}</b><br><small>${next ? `Nærmest: ${next.n} ${next.t}, ${next.have} av ${next.n}` : 'Du har alle'}</small></span><b style="font-size:26px">›</b></button>`;
+};
+const letterHtml = () => {
+  const l = A.letter, head = '<h2 class="d" style="--z:38">Brev til deg selv</h2>';
+  if (!l) return `${head}<p>Skriv hvorfor du gjør dette nå. Du får det igjen etter 30 dager, eller etter en tung uke.</p><button class="lnk" data-act="writeletter">Skriv brevet</button>`;
+  if (!l.read) return `${head}<p>Brevet er lukket. Det kommer ${l.due > today() ? dateText(l.due) : 'neste gang du åpner appen'}, eller etter en tung uke.</p><div class="row"><button class="lnk" data-act="letter">Åpne nå</button><button class="lnk" data-act="dropletter">Slett brevet</button></div>`;
+  return `${head}<p>Skrevet ${dateText(l.at)}.</p><div class="row"><button class="lnk" data-act="letter">Les igjen</button><button class="lnk" data-act="writeletter">Skriv nytt</button></div>`;
+};
 const N = 17;
 export const maalBands = () => {
-  const c = [pal('maal', 1), pal('maal', 0), pal('maal', 1)], on = RULE_KEYS.filter((k) => A.rules[k]), t = goalOf(), P = program(A.prog), T = today(), started = T >= A.rulesStart;
+  const c = [pal('maal', 1), pal('maal', 0), pal('maal', 1)], on = rulesOn(A), t = goalOf(), P = program(A.prog), T = today(), started = T >= A.rulesStart;
   return [{ c: pal('maal', 3), h: `<div class="row"><b>Hvorfor jeg gjør dette</b><button class="lnk" data-act="editwhy">${A.why ? 'Endre' : 'Skriv'}</button></div><h1 class="d" style="--z:40;overflow-wrap:anywhere">${esc(A.why || 'Skriv grunnen din her')}</h1>` },
     { c: pal('maal', 2), min: 118, h: `<div class="two"><button data-act="weight"><span class="d" style="--z:80">${A.bodySet || A.weights.length ? num(kg(A.weight)) : '–'}</span><span>kg nå, <u>${A.bodySet || A.weights.length ? 'ny vekt' : 'legg inn'}</u></span></button><button data-act="goal"><span class="d" style="--z:80">${A.bodySet ? num(kg(A.goal)) : '–'}</span><span>kg mål, <u>${A.bodySet ? 'endre' : 'legg inn'}</u></span></button></div>` },
     { c: pal('maal', 0), h: weightHtml() },
@@ -106,6 +131,8 @@ export const maalBands = () => {
       : `<div class="row"><h2 class="d" style="--z:44">${P.n}</h2><button class="lnk" data-act="prog">Bytt program</button></div>${t.stop ? `<p><b>${t.stop}.</b> Velg et annet program.</p>` : `${tgl(t)}<p style="margin-top:8px;font-size:15px">${t.weeks ? `Omtrent ${kg1(t.perWeek)} kilo ned i uka. ${kg(A.goal)} kg om rundt ${t.weeks} uker.` : P.t + '.'}${A.adjust ? ` Justert ${A.adjust < 0 ? 'ned' : 'opp'} ${Math.round(Math.abs(A.adjust) * 100)} % etter vekta di.` : ''}</p>`}` },
     ...on.map((k, i) => { let held = 0, last = 0; for (let d = A.rulesStart; d <= T; d += DAY) { const r = ruleState(A, k, d); if (r) last++; if (r > 0) held++; } const n = streak(A, k, T);
       return { c: c[i], g: 1, h: `<div class="row"><b style="font-size:19px;line-height:1.15">${RULES[k]}</b><button class="lnk" data-why="${k}">Hvorfor?</button></div><div class="row" style="justify-content:flex-start;gap:8px;align-items:baseline"><span class="d" style="--z:52">${num(n)}</span><b>${n === 1 ? 'dag' : 'dager'} på rad</b></div>${started ? `<div class="dots">${Array.from({ length: N }, (_, j) => { const d = T - (N - 1 - j) * DAY, r = d < A.rulesStart ? 0 : ruleState(A, k, d); return `<i style="--i:${j + i * 5}" class="${r < 0 ? 'miss' : r ? '' : j === N - 1 ? 'now' : 'un'}"></i>`; }).join('')}</div><small>${last ? `Klarte ${held} av ${plural(last, 'dag', 'dager')}` : 'Svar på dagsvisningen, under maten'}</small>` : `<small>Teller fra ${dateText(A.rulesStart)}</small>`}` }; }),
+    { c: black(), h: badgeHtml() },
+    { c: paper(), h: letterHtml() },
     { c: pal('inn', 1), h: `<button class="row" style="width:100%;min-height:52px;padding:2px 6px calc(var(--bot) + 2px)" data-act="inn"><span class="inn"><span class="d" style="--z:36">Farger og innstillinger</span></span><b style="font-size:26px">›</b></button>` }];
 };
 
@@ -134,7 +161,8 @@ export const innBands = () => [
   { c: pal('inn', 3), h: `<h2 class="d" style="--z:38;margin-bottom:8px">Farger</h2><div class="sysg">${SYSTEMS.map((s, i) => `<button data-sys="${i}" aria-pressed="${i === A.sys}"><span>${[...s.dag, s.maal[2], s.inn[1]].map((x) => `<i style="background:${x[0]}"></i>`).join('')}</span><b>${s.name}</b></button>`).join('')}</div>` },
   { c: pal('inn', 2), h: `<h2 class="d" style="--z:38;margin-bottom:8px">Skrift</h2><div class="fntg">${FONTS.map((f, i) => `<button class="${f.id}" data-font="${i}" aria-pressed="${i === A.font}"><span class="d" style="--z:34">${f.n}</span></button>`).join('')}</div>` },
   { c: pal('inn', 1), h: `<h2 class="d" style="--z:38">Kamera</h2>${chips('camera', [['live', 'I appen'], ['native', 'iPhones eget']], A.camera)}<p style="margin-top:8px;font-size:15px">${A.camera === 'live' ? 'Ett trykk tar bildet og lagrer det. iPhone kan spørre om tilgang når appen er startet på nytt. Slipp det i Innstillinger på iPhone: Apper, Safari, Kamera, Tillat.' : 'iPhones kamera med zoom og lys. Trykk «Bruk bilde» etterpå.'}</p>${A.camera === 'live' ? sw('autocam', 'Start rett i kameraet', 'Når du åpner appen', A.autoCam) : ''}${sw('calm', 'Rolig bevegelse', 'Følger også telefonens egen innstilling', A.calm)}` },
-  { c: pal('inn', 0), h: `<b>Regler fra ${dateText(A.rulesStart)}</b>${RULE_KEYS.map((k) => sw('rule-' + k, RULES[k], '', A.rules[k])).join('')}${line('rulestart', 'Startdato', `${dateText(A.rulesStart)} ${new Date(A.rulesStart).getUTCFullYear()}`, 'Endre')}` },
+  { c: paper(), h: `<h2 class="d" style="--z:38">Matbokser</h2>${chips('look', [['sharp', 'Skarpe ruter'], ['round', 'Høye, runde kort']], A.look)}${sw('checks', 'Daglig avkryssing', 'Uten godteri, brus og energidrikk. Av gir større bilder, og svarene beholdes', A.showChecks)}` },
+  ...(!A.showChecks ? [] : [{ c: pal('inn', 0), h: `<b>Regler fra ${dateText(A.rulesStart)}</b>${RULE_KEYS.map((k) => sw('rule-' + k, RULES[k], '', A.rules[k])).join('')}${line('rulestart', 'Startdato', `${dateText(A.rulesStart)} ${new Date(A.rulesStart).getUTCFullYear()}`, 'Endre')}` }]),
   { c: pal('inn', 3), h: `${line('prog', 'Målprogram', A.bodySet ? program(A.prog).n : 'Ikke valgt', A.bodySet ? 'Bytt' : 'Velg')}${line('bodyp', 'Kropp', A.bodySet ? `${kg(A.weight)} kg, ${A.body.height} cm, ${A.body.age} år` : 'Ikke fylt ut', 'Endre')}${line('editwhy', 'Min grunn', esc(A.why) || 'Ikke skrevet', 'Endre')}` },
   backupBand(),
   { c: pal('inn', 2), h: `<h2 class="d" style="--z:38">Start på nytt</h2>${line('restart', 'Ny periode', 'Nye mål og regler. Maten beholdes', 'Start')}${line('wipe', 'Slett alt', 'Mat, bilder, vekt og mål', 'Slett')}<small style="display:block;padding:8px 0 calc(var(--bot) + 8px)">Snapmat ${__VER__}</small>` }];

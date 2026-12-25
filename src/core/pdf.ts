@@ -3,7 +3,7 @@ import { jsPDF } from 'jspdf';
 import type { AppState, Meal } from './types';
 import { PROMPT, example, mealFacts, mealHead } from './analysis';
 import { program, target } from './nutrition';
-import { RULES, RULE_KEYS } from './week';
+import { RULES, rulesOn } from './week';
 import { dateText, dayName, dayOf, hm } from './time';
 import { decode, getPhoto, toJpeg } from './photos';
 
@@ -31,7 +31,7 @@ export const makePdf = async ({ state: s, meals, exportId, empty, all, onProgres
   text('Mål og regler', 12, 'bold');
   if (s.why) text(`Hvorfor: ${s.why}`);
   if (s.bodySet && !t.stop) text(`Program: ${p.n}. Per dag ca. ${t.kcal} kcal, ${t.pro} g protein, ${t.fett} g fett, ${t.karbo} g karbohydrat.`);
-  text(`Regler: ${RULE_KEYS.filter((k) => s.rules[k]).map((k) => RULES[k]).join('. ') || 'ingen'}.`);
+  text(`Regler: ${rulesOn(s).map((k) => RULES[k]).join('. ') || 'ingen'}.`);
   if (empty.length) text(`Dager uten registrering i perioden: ${empty.map((d) => `${dayName(d)} ${dateText(d)}`).join(', ')}. Ikke gjett på disse.`);
   const reused = reusedIn(meals, all), byId = new Map(all.map((m) => [m.id, m]));
   if (reused.length) {

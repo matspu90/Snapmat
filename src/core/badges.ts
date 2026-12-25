@@ -3,11 +3,11 @@ import type { AppState, Meal, Rule } from './types';
 import { DAY, WEEK, dayOf, monOf } from './time';
 import { ruleState } from './week';
 
-export interface BadgeDef { id: string; n: number; t: string }
+export interface BadgeDef { id: string; n: number; t: string; rule?: true }
 export const BADGES: BadgeDef[] = [
-  { id: 'can7', n: 7, t: 'dager uten brus' }, { id: 'candy7', n: 7, t: 'dager uten godteri' }, { id: 'done7', n: 7, t: 'ferdige dager på rad' }, { id: 'dinner10', n: 10, t: 'ulike middager' },
+  { id: 'can7', n: 7, t: 'dager uten brus', rule: true }, { id: 'candy7', n: 7, t: 'dager uten godteri', rule: true }, { id: 'done7', n: 7, t: 'ferdige dager på rad' }, { id: 'dinner10', n: 10, t: 'ulike middager' },
   { id: 'green5', n: 5, t: 'grønne dager på en uke' }, { id: 'fish2', n: 2, t: 'fiskedager på en uke' }, { id: 'photo50', n: 50, t: 'matbilder' }, { id: 'weigh4', n: 4, t: 'uker på vekta' },
-  { id: 'can30', n: 30, t: 'dager uten brus' }, { id: 'candy30', n: 30, t: 'dager uten godteri' }, { id: 'done30', n: 30, t: 'ferdige dager' }, { id: 'photo250', n: 250, t: 'matbilder' },
+  { id: 'can30', n: 30, t: 'dager uten brus', rule: true }, { id: 'candy30', n: 30, t: 'dager uten godteri', rule: true }, { id: 'done30', n: 30, t: 'ferdige dager' }, { id: 'photo250', n: 250, t: 'matbilder' },
 ];
 
 /** Lengste rekke. Ubesvarte dager bryter ikke, men teller heller ikke, som på Mål. */
@@ -23,5 +23,7 @@ export const badgeCounts = (s: AppState, meals: Meal[], all: Map<number, Meal[]>
     green5: bestWeek(meals, ['grønnsaker', 'frukt', 'belgvekster']), fish2: bestWeek(meals, ['fisk']), weigh4: inRow(s.weights.map((w) => monOf(dayOf(w.t + 12 * 36e5))), WEEK),
   };
 };
-/** Merker som er klart nå, men ikke gitt før. Et merke mistes aldri. */
-export const newBadges = (s: AppState, counts: Record<string, number>): BadgeDef[] => BADGES.filter((b) => !s.badges[b.id] && (counts[b.id] ?? 0) >= b.n);
+/** Merker for regler er borte mens avkryssingen er skjult, unntatt de som alt er vunnet. */
+export const shownBadges = (s: AppState): BadgeDef[] => BADGES.filter((b) => !b.rule || s.showChecks || s.badges[b.id]);
+/** Merker som er klare nå, men ikke gitt før. Et merke mistes aldri. */
+export const newBadges = (s: AppState, counts: Record<string, number>): BadgeDef[] => shownBadges(s).filter((b) => !s.badges[b.id] && (counts[b.id] ?? 0) >= b.n);

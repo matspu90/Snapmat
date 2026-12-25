@@ -22,6 +22,9 @@ export const hydrate = (root) => {
   for (const e of root.matches?.('[data-ph]') ? [root] : $$('[data-ph]', root)) thumbUrl(e.dataset.ph).then((u) => { if (u) e.style.backgroundImage = `url(${u})`; else e.classList.add('gone'); }, () => e.classList.add('gone'));
 };
 
+/** Dagens farger som felt ved siden av hverandre. Tom når ingen bilder er regnet ut. */
+export const stripeHtml = (cols) => cols.map((c) => `<i style="background:${c}"></i>`).join('');
+
 /* ---------- Ruller: tall og karakterer ---------- */
 export const reel = (chars, i, j) => `<i data-n="${i}" style="--n:0;--j:${j}">${[...chars].map((c) => `<u>${c}</u>`).join('')}</i>`;
 export const num = (n) => `<span class="reel" role="img" aria-label="${n}">${[...String(n)].map((c, j) => /\d/.test(c) ? reel('0123456789', +c, j) : c === ',' ? '<b class="km">,</b>' : '<b>&nbsp;</b>').join('')}</span>`;
@@ -105,7 +108,7 @@ export class Bends {
   kick() { this.b.forEach((b, i) => { if (i) b.v = (i % 2 ? 1 : -1) * 420; }); wake(this); }
   leave() { active.delete(this); this.v.classList.remove('first'); void this.v.offsetWidth; this.v.classList.add('leave'); const v = this.v; setTimeout(() => v.remove(), calm() ? 0 : 520); }
 }
-export const V = { cur: null, full: null, orbs: [], face: null }; // vanlig del, fullskjerm over den, åpnede dager i Uke og den som fyller skjermen
+export const V = { cur: null, full: null, orbs: [], face: null, top: null }; // vanlig del, fullskjerm over den, åpnede dager i Uke og den som fyller skjermen
 export const sizeViews = () => { V.cur?.size(); for (const o of V.orbs) o.b.size(); V.full?.size(); };
 export const show = (cls, bands) => { const o = V.cur; V.cur = new Bends(cls, bands); if (o) { o.v.style.zIndex = 2; o.v.classList.add('leave0'); o.v.style.pointerEvents = 'none'; setTimeout(() => o.v.remove(), calm() ? 0 : 700); } };
 export const openFull = (cls, bands) => { V.full?.leave(); V.full = new Bends(cls, bands, true); V.full.v.setAttribute('role', 'dialog'); };
@@ -128,7 +131,9 @@ export const pick = (g, v) => $$(`[data-g=${g}]`).forEach((b) => b.setAttribute(
 export const chips = (g, a, on) => `<div class="ch">${a.map(([v, t]) => `<button data-g="${g}" data-v="${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`;
 // Meldinger om dagen legger seg over avkryssingen, så den kan trykkes igjen.
 const lift = () => { const q = $('.day.on .quick'), a = app.getBoundingClientRect(); if (q) toast.style.setProperty('--up', `${a.bottom - q.getBoundingClientRect().top + 8}px`); else toast.style.removeProperty('--up'); };
-export const say = (html, ms = 6000, up = false) => { clearTimeout(say.t); delete toast.dataset.gap; toast.className = up ? 'up' : ''; if (up) lift(); toast.innerHTML = `<div>${html}</div>`; const end = say.end = () => { if (toast.contains(document.activeElement) && document.activeElement.matches('input')) say.t = setTimeout(end, 2500); else toast.innerHTML = ''; }; say.t = setTimeout(end, ms); };
+export const say = (html, ms = 6000, up = false) => { up &&= A.showChecks; clearTimeout(say.t); delete toast.dataset.gap; toast.className = up ? 'up' : ''; if (up) lift(); toast.innerHTML = `<div>${html}</div>`; const end = say.end = () => { if (toast.contains(document.activeElement) && document.activeElement.matches('input')) say.t = setTimeout(end, 2500); else toast.innerHTML = ''; }; say.t = setTimeout(end, ms); };
 /** Lar meldingen stå litt til når den er i bruk. */
 export const linger = (ms) => { clearTimeout(say.t); say.t = setTimeout(say.end, ms); };
+/** Noe annet har skjermen, så meldinger om film, brev og tomme dager må vente. */
+export const busy = () => !!$('.sheet,.camera,.film,.view.full') || !!toast.innerHTML;
 export const hush = () => { clearTimeout(say.t); toast.innerHTML = ''; delete toast.dataset.gap; };
