@@ -1,7 +1,7 @@
 // Fyller inn versjon og filliste under bygging, se vite.config.ts.
 // Kameratesten ligger på samme opphav og har egne cacher, så bare snapmat-* ryddes.
-const CACHE = 'snapmat-fbd0f78b5f';
-const FILES = ["assets/anybody-Ct9LYHlc.woff2","assets/backup-D8XKYV_T.js","assets/bodoni-C96dhFNJ.woff2","assets/bricolage-CNGeSGEq.woff2","assets/browser-CmAh6Q7N.js","assets/climate-BPqwOTTl.woff2","assets/empty-Gxv9UHE7.js","assets/fraunces-CEWtCEUB.woff2","assets/fredoka-B6PLm4DS.woff2","assets/index-Bqg4Em76.js","assets/index-DZOQxtw4.css","assets/pdf-Ba4npEHX.js","assets/recursive-CaEwFOR_.woff2","assets/schibsted-A39Lt6bW.woff2","assets/shantell-Dy5RNtFZ.woff2","assets/shoulders-Dr50Clk2.woff2","assets/unbounded-DltGkdxa.woff2","icon-180.png","icon-512.png","./","manifest.webmanifest"];
+const CACHE = 'snapmat-def8f6538c';
+const FILES = ["assets/anybody-Ct9LYHlc.woff2","assets/backup-B8xWyRt2.js","assets/bodoni-C96dhFNJ.woff2","assets/bricolage-CNGeSGEq.woff2","assets/browser-CmAh6Q7N.js","assets/climate-BPqwOTTl.woff2","assets/empty-Gxv9UHE7.js","assets/fraunces-CEWtCEUB.woff2","assets/fredoka-B6PLm4DS.woff2","assets/index-Bv54HGUH.js","assets/index-CsYoaau4.css","assets/pdf-ULGNsYiK.js","assets/recursive-CaEwFOR_.woff2","assets/schibsted-A39Lt6bW.woff2","assets/shantell-Dy5RNtFZ.woff2","assets/shoulders-Dr50Clk2.woff2","assets/unbounded-DltGkdxa.woff2","icon-180.png","icon-512.png","./","manifest.webmanifest"];
 const SCOPE = new URL('./', self.location).pathname;
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))));
