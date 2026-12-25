@@ -1,5 +1,15 @@
 /* Det som er nytt i appen, utover designet i app.css */
-body{background:var(--paper,#f2eadb);position:fixed;inset:0}
+/* Fullskjerm. iOS 26 og 27 gjør siden like mye for kort som statuslinja er høy (WebKit 301108), og under menyen
+   vises bakgrunnen til html. Den er derfor svart som menyen. full.js prøver også å få ut hele høyden. */
+html{background:var(--ink,#1b0d0b)}
+body{position:fixed;inset:0}
+.app{position:fixed;color-scheme:light}
+.tall,.tall body{overflow:visible;height:auto}
+.tall{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+.tall body{position:static}
+.short .app{--nb:0px}
+/* Feltet bak klokka: ett fast, ensfarget felt i full bredde, for iOS leser fargen til statuslinja fra et slikt. */
+#cap{position:fixed;left:0;right:0;top:0;height:max(4px,env(safe-area-inset-top));z-index:30;background-color:#4e203c;transition:background-color .3s}
 .camera{position:absolute;inset:0;z-index:16;background:#000;color:#fff}
 .camera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .camera .shut{position:absolute;left:10px;top:calc(var(--top) + 6px);min-height:48px;padding:0 18px;border-radius:18px;background:#000b;color:#fff;font-weight:800}
@@ -11,7 +21,7 @@ body{background:var(--paper,#f2eadb);position:fixed;inset:0}
 .date{position:relative;min-height:46px;padding:0 14px;border-radius:17px;background:#fff;color:var(--ink);font-weight:800;font-size:15.5px;display:inline-flex;align-items:center}
 .date input{position:absolute;inset:0;width:100%;height:100%;opacity:0}.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}.date:focus-within{outline:3px solid currentColor}
 .sel{user-select:text;-webkit-user-select:text}.nogoal u{display:none}
-.big{flex:none;margin-top:calc(var(--top)*-1 - 8px)}
+.big{flex:none;margin-top:-8px}
 .seg button:disabled{opacity:.35}
 @media(min-width:600px){.app{left:50%;right:auto;width:440px;margin-left:-220px}}
 .same button:not(:has([data-ph])){background:#fff;color:var(--ink);padding:10px;min-height:64px;align-self:start}.same i:not([data-ph]){display:none}

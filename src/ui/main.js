@@ -10,6 +10,7 @@ import { advice, curveGeo, firstBack, innBands, maalBands, ukeBands } from './ca
 import { askGap, gapDays as gapList, openAdd, openGaps, openMeal, openRuleStart, openWeight, openWhy, openWhyEdit, saveGaps, skipGap } from './sheets';
 import * as flow from './flow';
 import { openCamera } from './camera';
+import { fillScreen, tint } from './full';
 
 const note = (t, ms = 3000, up = false) => say(`<span style="flex:1;padding:10px 0">${t}</span>`, ms, up);
 const undoBtn = '<button data-act="undo">Angre</button>';
@@ -92,6 +93,7 @@ const TABS = [['dag', 'I dag'], ['uke', 'Uke'], ['hist', 'Historikk'], ['maal', 
 $('#nav').innerHTML = TABS.map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join('') + '<u></u>';
 const mark = () => { const b = $(`[data-tab=${S.tab === 'inn' ? 'maal' : S.tab}]`); $$('[data-tab]').forEach((x) => x.setAttribute('aria-current', x === b)); $('nav u').style.transform = `translateX(${b.offsetLeft + 9}px) scaleX(${b.offsetWidth - 18})`; };
 export const tab = (t, stay) => {
+  queueMicrotask(tint);
   if (t === S.tab) { if (stay) return; if (t === 'dag') W.goDay(today()); if (t === 'hist') H.end(); return; }
   const from = S.tab; S.tab = t; mark(); hush(); dock.classList.toggle('low', t === 'hist'); dock.classList.toggle('off', !['dag', 'hist'].includes(t)); fit();
   clearTimeout(tab.t); if (t === 'hist') { W.k.to = 1; wake(W); V.cur?.leave(); V.cur = null; const go = () => { H.open(); week.style.visibility = 'hidden'; }; if (calm()) go(); else tab.t = setTimeout(go, 330); }
@@ -153,7 +155,7 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('.cam
 
 /* ---------- Farger, font og størrelse ---------- */
 const paint = () => {
-  const c = C(); app.className = `app ${F().id} ${calm() ? 'calm' : ''} ${W.z < 88 ? 'short' : ''} ${W.op < 236 ? 'tiny' : ''}`; for (const e of [app, document.body]) { e.style.setProperty('--ink', c.ink); e.style.setProperty('--paper', c.paper); } $('meta[name=theme-color]').content = c.paper; W.fsz = 0; W.ot = [];
+  const c = C(); app.className = `app ${F().id} ${calm() ? 'calm' : ''} ${W.z < 88 ? 'short' : ''} ${W.op < 236 ? 'tiny' : ''}`; for (const e of [app, document.body]) { e.style.setProperty('--ink', c.ink); e.style.setProperty('--paper', c.paper); } document.documentElement.style.setProperty('--ink', c.ink); tint(); W.fsz = 0; W.ot = [];
   if (W.el) W.fill(); const re = { uke: ukeBands, maal: maalBands, inn: innBands }[S.tab]; if (V.cur && re) V.cur.set(re()); if (!hist.hidden) { H.size(); H.lay(); H.draw(); }
   document.fonts.load(`900 40px ${F().f}`).then(() => { W.fsz = 0; W.size(); fitD(dock); V.cur?.size(); mark(); });
 };
@@ -173,6 +175,7 @@ const wakeUp = () => {
   if (hidden && Date.now() - hidden > 6e5) { if (A.booted && A.autoCam && A.camera === 'live' && !$('.sheet,.view.full,.camera')) camera(); else setTimeout(askGap, 1200); void S.reg?.update().catch(() => {}); }
 };
 const start = async () => {
+  fillScreen(standalone, fit);
   try { await boot(); } catch (e) {
     console.error(e); openFull('dag', [{ c: pal('dag', 1), g: 1, h: '<div style="padding-top:var(--top)"><h1 class="d" style="--z:52">Fikk ikke åpnet matloggen</h1><p style="font-size:19px">Ingenting er slettet. Lukk appen helt, og åpne den igjen.</p></div>' }, { btn: true, min: 150, h: '<button class="go" id="again"><span class="d">Prøv igjen</span></button>' }]); $('#again').onclick = () => location.reload(); return;
   }
